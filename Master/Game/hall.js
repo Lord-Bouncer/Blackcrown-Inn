@@ -3,6 +3,8 @@ const roomImages = ['../Art/Hall/H01.png','../Art/Hall/A01.png','../Art/Hall/A02
  '../Art/Hall/A03.png','../Art/Hall/A04.png','../Art/Hall/A05.png','../Art/Hall/A06.png',
  '../Art/Hall/A07.png','../Art/Hall/hero-seat.png'].map(loadImage);
 let inside=false, sitting=false, seatTime=0;
+const seatOffsets=[[0,0],[0,156],[250,32]];
+const stools=[0,7,9],desks=[5,8,10];
 const hallSpots=[
  // title, tap centre, approach, tap radii
  ['Табурет',119,504,120,536,26,34],
@@ -13,7 +15,9 @@ const hallSpots=[
  ['Стол',207,495,304,496,65,35],
  ['Лестница',420,151,420,236,42,71],
  ['Табурет II',119,660,120,692,26,34],
- ['Стол II',207,651,304,652,65,35]
+ ['Стол II',207,651,304,652,65,35],
+ ['Табурет III',370,536,316,568,24,34],
+ ['Стол III',431,520,316,528,40,36]
 ];
 const solids=[
  [54,248,260,329], [110,187,209,276], [240,382,190,249],
@@ -34,6 +38,10 @@ function changeScene(toHall){
  goal();saveGame();
 }
 function sit(value,index=0){
+ if(!value&&sitting){
+  const spot=hallSpots[desks[chair]];
+  x=spot[3];y=spot[4];
+ }
  chair=index;
  sitting=value;
  seatTime=performance.now();face=3;
@@ -43,19 +51,19 @@ function goHall(i,a,b){
  if(sitting){
   const previous=chair;
   sit(false);
-  if(i===(previous?7:0))return;
+  if(i===stools[previous])return;
  }
- if(i===0&&tables[0])i=5;
- if(i===7&&tables[1])i=8;
+ const k=stools.indexOf(i);
+ if(k>=0&&tables[k])i=desks[k];
  const [u,v]=i>=0?hallSpots[i].slice(3,5):[a,b];
  path=route(u,v);
  dest={i,u,v};
 }
 function hallAction(i){
  face=1;
- if([0,5,7,8].includes(i)){
-  const k=Number(i>=7);
-  if(i===5||i===8||tables[k])return serve(k);
+ const k=Math.max(stools.indexOf(i),desks.indexOf(i));
+ if(k>=0){
+  if(desks.includes(i)||tables[k])return serve(k);
   return sit(true,k);
  }
  if(i===2&&served)return tradePanel();
@@ -68,12 +76,13 @@ function hallAction(i){
  };
  popup('Первый зал',hallSpots[i][0],lines[i],'Вернуться',null,i===2?1:-1);
 }
-$('#seat').onclick=()=>sitting?sit(false):goHall(targetTable()?7:0);
+$('#seat').onclick=()=>sitting?sit(false):goHall(stools[targetTable()]);
 $('#leave').onclick=()=>goHall(1);
 function marks(){
  const points=[[2,150,196],[3,312,105],[4,426,300],[1,364,741]];
  if(!sitting&&!tables[0])points.push([0,119,465]);
  if(!sitting&&!tables[1])points.push([7,119,621]);
+ if(!sitting&&tables.length===3&&!tables[2])points.push([9,369,497]);
  return points;
 }
 function hallTarget(a,b,hit){
@@ -85,7 +94,8 @@ function hallTarget(a,b,hit){
   if(tables[0]&&b>=380&&b<=526)return 0;
   if(tables[1]&&b>=536&&b<=682)return 7;
  }
- return hallSpots.findIndex(hit);
+ if(tables[2]&&a>=328&&a<=408&&b>=410&&b<=558)return 9;
+ return hallSpots.findIndex((spot,i)=>(i<9||tables.length===3)&&hit(spot));
 }
 function glow(a,b,r,alpha){
  const g=ctx.createRadialGradient(a,b,0,a,b,r);
@@ -98,7 +108,7 @@ function prop(id,left,top,width){
  ctx.drawImage(img,left,top,width,img.height*width/img.width);ctx.restore();
 }
 function drawHall(now){
- ctx.drawImage(roomImages[0],0,0,512,768);
+ ctx.drawImage(roomBackground(),0,0,512,768);
  prop(5,74,128,106);
  prop(6,174,90,32);
  glow(193,114,89,.35);
@@ -120,12 +130,14 @@ function drawHall(now){
  tables.forEach((g,i)=>{if(g)addVisitor(layers,time,g,i)});
  if(sitting){
   const progress=Math.max(0,Math.min(1,(now-seatTime)/190));
-  const top=437+chair*156+22*(1-progress)**2;
-  layers.push([521+chair*156,()=>ctx.drawImage(roomImages[8],338,148,521,991,101,top,39,75)]);
+  const [dx,dy]=seatOffsets[chair];
+  const top=437+dy+22*(1-progress)**2;
+  layers.push([521+dy,()=>ctx.drawImage(roomImages[8],338,148,521,991,101+dx,top,39,75)]);
  }
  else layers.push([y,drawHero]);
  layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw());
  shadeScene();
+ if(sample)return;
  if(plan)return placeMarkers();
  drawOrder();
  if(hints){

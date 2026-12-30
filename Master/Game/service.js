@@ -27,13 +27,14 @@ function accounts(d){
  return {income,expenses:expenses+furnishingCost(d.furniture)};
 }
 function gameData(){
- return {version:4,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:4,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
  const d=legacySave(data);
+ if(d?.version===4&&d.decor===undefined)return {...d,decor:[0,0]};
  if(d?.version!==3)return d;
  if(!Array.isArray(d.sales)||d.sales.length!==9)return null;
- return {...d,version:4,furniture:[],shift:firstDay(),sales:[...d.sales,...Array(27).fill(0)]};
+ return {...d,version:4,decor:[0,0],furniture:[],shift:firstDay(),sales:[...d.sales,...Array(27).fill(0)]};
 }
 function legacySave(d){
  if(!d||![1,2].includes(d.version))return d;
@@ -51,11 +52,12 @@ function legacySave(d){
 function valid(data){
  const d=upgrade(data);
  const item=i=>Number.isInteger(i)&&i>=0&&i<36;
- if(!d||d.version!==4||!validFurniture(d)||!Number.isInteger(d.task)||d.task<0||d.task>5||
+ if(!d||d.version!==4||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
   !Number.isSafeInteger(d.cash)||d.cash<0||!Number.isSafeInteger(d.served)||d.served<0||d.served>1e9||
   !Array.isArray(d.sales)||d.sales.length!==36||d.sales.some(n=>!Number.isInteger(n)||n<0)||
   d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>18||!d.stock.every(item)||
-  !Array.isArray(d.tables)||d.tables.length!==2||![0,1].includes(d.chair)||
+  !Array.isArray(d.tables)||d.tables.length!==(d.furniture.some(p=>p.id===3&&p.u!==null)?3:2)||
+  !Number.isInteger(d.chair)||d.chair<0||d.chair>=d.tables.length||
   typeof d.inside!=='boolean'||typeof d.hints!=='boolean'||typeof d.sitting!=='boolean'||
   (d.sitting&&(!d.inside||d.tables[d.chair]))||
   (d.task<5&&(d.inside||d.served||d.stock.length||d.tables.some(Boolean))))return false;
@@ -83,7 +85,7 @@ function restore(){
   if(!data)return;
   if(!valid(data))throw Error();
   const d=upgrade(data);
-  ({furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  ({decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
   setLevel(task===5?1:0);
   if(d.inside)changeScene(true);
   if(Number.isFinite(d.x)&&Number.isFinite(d.y)&&walk(d.x,d.y)){
@@ -109,6 +111,7 @@ function serviceGoal(){
  if(!g)return served?'Выбери меню в ларе':'Открой ларь справа от очага';
  if(cooked(g))return 'Отнеси '+menu(g.item).food.acc+' · Стол '+(i+1);
  if(entering(g))return 'Гость идёт к столу '+(i+1);
+ if(tables.filter(waiting).length===3)return 'Три заказа · Выбери у очага';
  if(waiting(g))return tables.filter(waiting).length>1?'Два заказа · Выбери у очага':'Приготовь '+menu(g.item).food.acc+' у очага';
  return leaving(g)?'Гость уходит':'Заказ оплачен · +'+menu(g.item).total+' сер.';
 }
@@ -121,7 +124,7 @@ function updateService(){
  });
  const i=tables.findIndex((g,k)=>!g&&!(sitting&&chair===k));
  if(shift.mode==='closing')finishDay();
- if(!plan&&shift.mode==='open'&&inside&&stock.length&&i>=0&&!tables.some(g=>entering(g)||paid(g)&&g.departure-now<2*travel+settle)){
+ if(!sample&&!plan&&shift.mode==='open'&&inside&&stock.length&&i>=0&&!tables.some(g=>entering(g)||paid(g)&&g.departure-now<2*travel+settle)){
   let kind=(served+tables.filter(g=>g&&!paid(g)).length)%names.length;
   while(tables.some(g=>g?.kind===kind))kind=(kind+1)%names.length;
   tables[i]={item:stock.shift(),kind,state:'waiting',arrivedAt:now+travel+settle,departure:0};
@@ -141,7 +144,7 @@ function market(choice=0,count=1){
  const box=$('#market');
  box.hidden=false;box.replaceChildren();
  function items(){
-  return (count===4?[0,8]:Array(count).fill(choice)).map(i=>offer(i));
+  return (count===5?[0,4,8]:count===4?[0,8]:Array(count).fill(choice)).map(i=>offer(i));
  }
  function group(title,options,read,write){
   const label=document.createElement('small'),row=document.createElement('div');
@@ -159,9 +162,9 @@ function market(choice=0,count=1){
  terms.onclick=()=>{dlg.close();tradePanel([choice,count])};
  box.append(terms);
  const groups=[
-  group('Блюдо',foods.map(f=>f.name),()=>count===4?-1:choice%3,i=>{choice=choice-choice%3+i;if(count===4)count=1}),
-  group('Бром подаст',drinks.map(d=>d.name),()=>count===4?-1:Math.floor(choice/3),i=>{choice=choice%3+3*i;if(count===4)count=1}),
-  group('Порции',['1','2','3','Дуэт'],()=>count-1,i=>count=i+1)
+  group('Блюдо',foods.map(f=>f.name),()=>count>=4?-1:choice%3,i=>{choice=choice-choice%3+i;if(count>=4)count=1}),
+  group('Бром подаст',drinks.map(d=>d.name),()=>count>=4?-1:Math.floor(choice/3),i=>{choice=choice%3+3*i;if(count>=4)count=1}),
+  group('Порции',tables.length===3?['1','2','3','Дуэт','Трио']:['1','2','3','Дуэт'],()=>count-1,i=>count=i+1)
  ];
  const summary=document.createElement('output');
  box.append(summary);
@@ -170,7 +173,7 @@ function market(choice=0,count=1){
   const {food,drink}=menu(offer(choice));
   const cost=items().reduce((s,i)=>s+menu(i).cost,0);
   const total=items().reduce((s,i)=>s+menu(i).total,0);
-  summary.innerText=(count===4?'Два разных заказа\nПохлёбка с элем, рыба с квасом':
+  summary.innerText=(count===5?'Три блюда · Эль, сидр и квас\nПохлёбка, жаркое и рыба':count===4?'Два разных заказа\nПохлёбка с элем, рыба с квасом':
    food.stock+' · '+food.cost*count+' сер.\n'+drink.name+' · '+drink.cost*count+' сер.')+
    '\nВыручка '+total+' · Прибыль '+(total-cost)+' сер.';
   const full=stock.length+items().length>capacity();
@@ -203,14 +206,15 @@ function cook(){
   g.state='cooked';goal();saveGame();
  });
  describe();
- if(pending.length===2){
+ if(pending.length>1){
+  const next=()=>pending[(pending.indexOf(g)+1)%pending.length];
   const button=document.createElement('button');
   button.id='otherOrder';
   function toggleLabel(){
-   const alt=pending.find(v=>v!==g);
+   const alt=next();
    button.textContent='Выбрать стол '+(tables.indexOf(alt)+1)+' · '+menu(alt.item).food.name;
   }
-  button.onclick=()=>{g=pending.find(v=>v!==g);describe();toggleLabel()};
+  button.onclick=()=>{g=next();describe();toggleLabel()};
   toggleLabel();$('#back').before(button);
  }
 }
@@ -325,13 +329,13 @@ icons.kvass=['...gggg...','...kaak...','..kaaaak..','.kaabbabk.','.ksbbbbbk.','.
 function drawOrder(){
  tables.forEach((g,i)=>{
   if(!g||leaving(g))return;
-  const {food,drink}=menu(g.item),dy=i*156;
+  const {food,drink}=menu(g.item),dy=seatOffsets[i][1],dx=seatOffsets[i][0];
   if(cooked(g))icon(food.icon,x+20,y-38,2);
   if(entering(g))return;
-  if(Date.now()>=g.arrivedAt+pour||paid(g))icon(drink.icon,194,467+dy,2);
-  if(paid(g))icon(food.icon,164,469+dy,2);
+  if(Date.now()>=g.arrivedAt+pour||paid(g))icon(drink.icon,194+dx,467+dy,2);
+  if(paid(g))icon(food.icon,164+dx,469+dy,2);
   else{
-   ctx.save();ctx.translate(121,407+dy);
+   ctx.save();ctx.translate(121+dx,407+dy);
    ctx.fillStyle='#11191bf5';ctx.strokeStyle=cooked(g)?'#ffcd68':'#b99058';ctx.lineWidth=2;
    ctx.beginPath();ctx.roundRect(-38,-21,76,42,9);ctx.fill();ctx.stroke();
    ctx.fillStyle='#ffdc96';ctx.font='bold 20px Georgia';ctx.fillText(String(i+1),-29,7);

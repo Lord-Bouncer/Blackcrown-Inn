@@ -58,7 +58,7 @@ function nextDay(){
  updateService();goal();saveGame();
 }
 function tickClock(seconds){
- if(task!==5||plan||dlg.open||document.hidden||shift.mode!=='open')return;
+ if(task!==5||sample||plan||dlg.open||document.hidden||shift.mode!=='open')return;
  const prev=Math.floor(shift.minute);
  shift.minute=Math.min(closes,shift.minute+seconds*2);
  if(shift.minute>=closes)stopEntry();
@@ -103,7 +103,7 @@ function shadeScene(){
  const dark=shift.mode==='closed'?1:Math.max(0,Math.min(1,(shift.minute-16*60)/300));
  if(!dark)return;
  ctx.save();
- ctx.fillStyle='rgba(9,15,45,'+dark*(inside?.30:.47)+')';
+ ctx.fillStyle='rgba(9,15,45,'+dark*(inside ? .30 : .47)+')';
  ctx.fillRect(0,0,512,768);
  ctx.globalCompositeOperation='screen';
  if(inside){

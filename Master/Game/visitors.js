@@ -6,7 +6,8 @@ const visitorSeat=loadImage('../Art/Hall/Guest-seat.png');
 const bartender=loadImage('../Art/Hall/Brom-sheet.png');
 const aisles=[
  [[364,716],[364,572],[120,572],[120,536]],
- [[364,716],[364,708],[120,708],[120,692]]
+ [[364,716],[364,708],[120,708],[120,692]],
+ [[364,716],[364,592],[370,592],[370,568]]
 ];
 const travel=3200,settle=220,pour=1750;
 function entering(g,now=Date.now()){return !!g&&!paid(g)&&now<g.arrivedAt}
@@ -19,7 +20,7 @@ function drawBartender(now){
 function walkPosition(elapsed,reverse,i){
  const aisle=aisles[i];
  const path=reverse?[...aisle].reverse():aisle;
- const length=i?268:424;
+ const length=[424,268,154][i];
  let distance=Math.min(1,Math.max(0,elapsed/travel))*length;
  for(let i=1;i<path.length;i++){
   const [a,b]=path[i-1],dx=path[i][0]-a,dy=path[i][1]-b;
@@ -60,9 +61,10 @@ function addVisitor(layers,now,g,i){
   layers.push([pos.bottom,()=>drawWalkingGuest(pos,elapsed,g.kind)]);
  }else{
   const offset=reverse?1+elapsed/settle:1-(now-g.arrivedAt+settle)/settle;
-  const top=437+i*156+22*Math.max(0,Math.min(1,offset))**2;
-  layers.push([521+i*156,()=>g.kind?
-   ctx.drawImage(g.kind===1?courier:fisher,62,1110,174,280,96,top-5,49,80):
-   ctx.drawImage(visitorSeat,338,148,521,991,101,top,39,75)]);
+  const [dx,dy]=seatOffsets[i];
+  const top=437+dy+22*Math.max(0,Math.min(1,offset))**2;
+  layers.push([521+dy,()=>g.kind?
+   ctx.drawImage(g.kind===1?courier:fisher,62,1110,174,280,96+dx,top-5,49,80):
+   ctx.drawImage(visitorSeat,338,148,521,991,101+dx,top,39,75)]);
  }
 }

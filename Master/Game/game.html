@@ -35,12 +35,17 @@ header:has(#clock:not([hidden])) h1{font-size:16px;margin:0 0 2px}
 .goods canvas{width:44px;height:53px;pointer-events:none}
 .goods small{display:block;margin-top:5px;font-size:11px;letter-spacing:1px}
 .goods{max-height:42dvh;overflow:auto}
+#swatches[hidden],.styling footer:not(#swatches){display:none}
+#swatches button{padding:1px;font-size:13px}
+#swatches #applyStyle,#swatches #cancelStyle{max-width:42px;font-size:20px}
+#applyStyle{background:#d9b579;color:#121719}
+@media(max-width:350px){#swatches button{font-size:12px}}
 </style>
 <main><header><button id="bio" aria-label="Герой"><canvas width="96" height="96" id="avatar"></canvas></button><div><small id="brand">♛ Blackcrown Inn</small><h1 id="title"></h1><button hidden id="clock"></button></div><button id="guide" aria-label="Подсказки"><svg viewBox="0 0 24 24"><path d="M12 3 19 10 12 21 5 10Z M12 7v6m0 2v2"/></svg></button></header>
 <section><canvas id="map" width="1024" height="1536"></canvas><div id="goal"></div><div id="load">Открываем ворота…</div></section>
 <div id="warning" hidden>Браузер не сохранил прогресс</div>
 <footer><button id="ledger" aria-label="Книга хозяина"></button><span id="status"></span>
-<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer><footer id="tools" hidden><button id="cancelPiece">Отмена</button><button id="storePiece">Убрать</button><button id="placePiece"></button></footer></main>
+<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer><footer id="tools" hidden><button id="cancelPiece">Отмена</button><button id="storePiece">Убрать</button><button id="placePiece"></button></footer><footer id="swatches" hidden><button id="floor"></button><button id="wall"></button><button id="cancelStyle" aria-label="Отменить">×</button><button id="applyStyle" aria-label="Сохранить отделку">✓</button></footer></main>
 <dialog id="dialog"><canvas id="portrait" width="164" height="180"></canvas><small id="category"></small><h2 id="heading"></h2><p id="speech"></p><div id="market" hidden></div><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 const $=s=>document.querySelector(s), map=$('#map'),ctx=map.getContext('2d'),dlg=$('#dialog');
@@ -59,6 +64,7 @@ const bromHeight=72;
 <script src="shifts.js"></script>
 <script src="trade.js"></script>
 <script src="furniture.js"></script>
+<script src="finishes.js"></script>
 <script>
 
 function goal(){
@@ -69,6 +75,7 @@ function goal(){
  $('#goal').textContent=inside?serviceGoal():messages[task];
  $('#status').hidden=inside;
  if(plan)showPlan();
+ if(sample)sampleLabels();
  $('#status').textContent=task<5?'Первый огонь · '+task+' / 5':'Таверна · II';
 }
 function setLevel(i){
@@ -129,6 +136,7 @@ function route(tx,ty){
 }
 map.onclick=e=>{
  if(!ready)return;const r=map.getBoundingClientRect(),a=(e.clientX-r.left)*512/r.width,b=(e.clientY-r.top)*768/r.height;
+ if(sample)return;
  if(plan)return movePlan(a,b);
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
