@@ -6,61 +6,73 @@ const catalog=[
  {name:'Сервировочная тумба',cost:6,crop:[38,750,570,442]},
  {name:"Стол с табуретом · III",cost:12,crop:[685,695,510,490]}
 ];
+// 4 and 5 are the permanent table identities, never products.
+catalog[6]={name:'Стеллаж припасов',cost:6,crop:[10,120,700,400]};
+catalog[7]={name:'Малый ящик',cost:3,crop:[818,130,350,390]};
+const isTable=id=>id>=3&&id<=5;
+const sameRoom=p=>!!p.room===(upper===2);
+function canAdd(id,list){
+ return list.length<18||[3,6,7].includes(id)&&!list.some(p=>p.id===id);
+}
 let furniture=[],plan=null;
 function furnishingCost(items){
  return items.reduce((sum,p)=>sum+catalog[p.id].cost,0);
 }
 function validFurniture(d){
- if(!Array.isArray(d.furniture)||d.furniture.length>18||(d.task<5&&d.furniture.length))return false;
+ if(!Array.isArray(d.furniture)||d.furniture.length>21||(d.task<5&&d.furniture.length))return false;
  if(d.furniture.filter(p=>p?.id===3).length>1||typeof d.snapGrid!=='boolean'||!Array.isArray(d.starters)||d.starters.length!==2)return false;
  const pieces=[...d.starters,...d.furniture];
- return pieces.every((p,i)=>p&&(i<2?p.id===4+i:[0,1,2,3].includes(p.id))&&[0,1,2,3].includes(p.r)&&
-  (i>=2&&p.u===null&&p.v===null||Number.isInteger(p.u)&&Number.isInteger(p.v)))&&!solve(pieces).error;
+ return pieces.every((p,i)=>p&&(i<2?p.id===4+i:[0,1,2,3,6,7].includes(p.id))&&(!p.room||p.room===true&&!isTable(p.id)&&p.u!==null)&&[0,1,2,3].includes(p.r)&&
+  (i>=2&&p.u===null&&p.v===null||Number.isInteger(p.u)&&Number.isInteger(p.v)))&&!solve(pieces).error&&!chamberCheck(pieces)&&
+  d.furniture.every((p,i)=>i<18||canAdd(p.id,d.furniture.slice(0,i)));
 }
 function paintPiece(c,id,u,v,width){
  const crop=catalog[id].crop,h=Math.round(width*crop[3]/crop[2]);
- c.drawImage(furnishings,...crop,u-width/2,v-h,width,h);
+ c.drawImage(id>=6?works:furnishings,...crop,u-width/2,v-h,width,h);
 }
 function shop(owned=false){
  if(!inside||plan)return;
- popup('Кошелёк · '+cash+' сер.',owned?'Моя мебель':'Мебель для зала',
+ popup('Кошелёк · '+cash+' сер.',owned?'Моя мебель':upper?'Мебель для комнаты':'Мебель для зала',
   owned?'Выбери предмет для перестановки.':'Простая обстановка · I\nНажми на предмет, чтобы примерить его в зале.',
   owned?'В магазин':'Моя мебель · '+(furniture.length+2),()=>shop(!owned));
- if(!owned)extraAction('Отделка пола и стен',startSample);
+ if(!owned&&!upper)extraAction('Отделка пола и стен',startSample);
  const list=document.createElement('div');list.className='extra goods';
  $('#ok').before(list);
- const entries=owned?[...furniture,...starters]:catalog.map((_,id)=>({id}));
+ const entries=owned?[...furniture,...starters]:(upper?[6,7,0,1,2]:renovated()?[0,1,2,3,6,7]:[0,1,2,3]).map(id=>({id}));
  entries.forEach((p,i)=>{
   const item=catalog[p.id]||{name:"Стол "+(p.id-3)+" с табуретом"},button=document.createElement('button');
   const pic=document.createElement('canvas');
-  pic.width=96;pic.height=116;if(p.id<4)paintPiece(pic.getContext('2d'),p.id,48,112,78);
+  pic.width=96;pic.height=116;if(catalog[p.id])paintPiece(pic.getContext('2d'),p.id,48,112,78);
   else pic.getContext('2d').drawImage(roomImages[2],0,32,96,50);
   const title=document.createElement('span');
   title.textContent=item.name;
   const note=document.createElement('small');
-  note.textContent=owned?(p.u===null?'На хранении':'В зале · № '+(i+1)):item.cost+' сер.';
+  note.textContent=owned?(p.u===null?'На хранении':p.room?'Наверху':'В зале · № '+(i+1)):item.cost+' сер.';
   title.append(note);button.append(pic,title);list.append(button);
-  if(p.id>=3&&((owned&&p.u!==null&&(tables[tableNo(p)]||sitting&&chair===tableNo(p)))||(!owned&&furniture.some(f=>f.id===3)))){
+  if(isTable(p.id)&&((owned&&p.u!==null&&(tables[tableNo(p)]||sitting&&chair===tableNo(p)))||(!owned&&p.id===3&&furniture.some(f=>f.id===3)))){
    button.disabled=true;note.textContent=owned?'Место занято':'Уже куплен';
   }
-  button.onclick=()=>{dlg.close();previewPiece(p.id,owned?(p.id>=4?p.id-4:i+2):-1)};
+  if(owned&&p.u!==null&&!sameRoom(p)){
+   button.disabled=true;note.textContent=p.room?'В комнате наверху':'В первом зале';
+  }
+  button.onclick=()=>{dlg.close();previewPiece(p.id,owned?(!catalog[p.id]?p.id-4:i+2):-1)};
  });
  if(owned&&!entries.length)$('#speech').textContent='Купленные вещи появятся здесь.';
 }
 function evaluatePlan(){
  const items=[...starters,...furniture];
  items[plan.index<0?items.length:plan.index]=plan;
- plan.error=solve(items,sitting?null:[x,y]).error;
+ plan.error=upper?chamberCheck(items,[x,y]):solve(items,sitting?null:[x,y]).error;
 }
 function previewPiece(id,index){
- if(id>=3){
+ if(isTable(id)){
   const n=tableNo({id});
   if(tables[n]||sitting&&chair===n)return shop(true);
  }
  path=[];dest=null;
  const p=[...starters,...furniture][index];
- const [u,v]=id===3?[416,560]:[416,464];
- plan={id,index,u:p?.u??u,v:p?.v??v,r:p?.r||0};
+ const [u,v]=upper?[208,336]:id===3?[416,560]:[416,464];
+ plan={id,index,room:upper===2,u:p?.u??u,v:p?.v??v,r:p?.r||0};
  if(!p||p.u===null){
   align(plan.u,plan.v-sizeOf(plan)[1]/2);
   if(plan.error){
@@ -68,7 +80,7 @@ function previewPiece(id,index){
     align(a,b);if(!plan.error)break search;
    }
   }
- }else evaluatePlan();
+ }else align(plan.u,plan.v-sizeOf(plan)[1]/2);
  $('main').classList.add('placing');
  $('#tools').hidden=false;
  $('#storePiece').hidden=index<2||p.u===null;
@@ -78,7 +90,7 @@ function previewPiece(id,index){
 function showPlan(){
  const item=catalog[plan.id],buy=plan.index<0;
  const message=plan.error||(buy&&shift.mode!=='open'?'Покупки во время смены':
-  buy&&furniture.length>=18?'Хранилище заполнено':
+  buy&&!canAdd(plan.id,furniture)?'Хранилище заполнено':
   buy&&cash<item.cost?'Не хватает '+(item.cost-cash)+' сер.':
   buy&&cash-item.cost<3&&!stock.length&&!tables.some(g=>waiting(g)||cooked(g))?'Оставь 3 сер. на продукты':'');
  const [w,h]=sizeOf(plan);
@@ -109,10 +121,10 @@ $('#placePiece').onclick=()=>{
  if(!plan)return;
  evaluatePlan();showPlan();
  if($('#placePiece').disabled)return;
- const {id,u,v,index,r}=plan;
- if(index<0){cash-=catalog[id].cost;furniture.push({id,u,v,r})}
+ const {id,u,v,index,r,room}=plan;
+ if(index<0){cash-=catalog[id].cost;furniture.push({id,u,v,r,room})}
  else if(index<2)starters[index]={id,u,v,r};
- else furniture[index-2]={id,u,v,r};
+ else furniture[index-2]={id,u,v,r,room};
  if(id===3&&tables.length===2)tables.push(null);
  endPlan();
 };
@@ -155,10 +167,13 @@ function fixtureSize({id,r}){
   const [,,width,height]=r?angleCrops[id][r%2?0:1]:catalog[id].crop;
   return r%2?[78,Math.round(78*height/width)]:[64,Math.round(64*height/width)];
  }
- return [r%2?32:64,(id===0?79:52)+(r%2?19:0)];
+ const [,,w,h]=r?angleCrops[id][r%2?0:1]:catalog[id].crop;
+ const width=r%2?32:64;
+ return [width,Math.round(width*h/w)];
 }
 function drawFixture(layers,p){
  const {id,u,v,r}=p;
+ if(id>=6){layers.push([v,()=>drawStorage(p)]);return}
  if(id>=3){
   const {sx,sy,tx,ty,short}=tablePose(p);
   layers.push([sy+24,()=>prop(7,sx-19,sy-15,38)],[ty+26,()=>{
@@ -180,17 +195,17 @@ function drawFixture(layers,p){
 }
 function addFurniture(layers){
  [...starters,...furniture].forEach((p,i)=>{
-  if(p.u!==null&&plan?.index!==i)drawFixture(layers,p);
+  if(sameRoom(p)&&p.u!==null&&plan?.index!==i)drawFixture(layers,p);
  });
 }
 function placeMarkers(){
  ctx.save();
- const occupied=[...reserved,...[...starters,...furniture].filter((p,i)=>p.u!==null&&plan.index!==i).map(box)];
+ const occupied=[...(upper?[entryZone]:reserved),...[...starters,...furniture].filter((p,i)=>sameRoom(p)&&p.u!==null&&plan.index!==i).map(box)];
  if(snapGrid){
   ctx.lineWidth=1;
   for(let j=208;j<716;j+=32)for(let i=0;i<512;i+=32){
    const cell=[i,i+32,j,j+32];
-   if(!within(cell))continue;
+   if(!(upper?upperBounds(cell):within(cell)))continue;
    const taken=occupied.some(q=>overlap(q,cell));
    ctx.fillStyle=taken?'#75231e53':'#86e9c216';
    ctx.fillRect(i,j,32,32);ctx.strokeStyle=taken?'#e5927255':'#e9dfb991';ctx.strokeRect(i,j,32,32);

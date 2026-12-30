@@ -7,6 +7,8 @@ const reserved=[...fixedFloor,[318,410,660,730],[388,464,205,234]];
 const overlap=([l,r,t,b],[L,R,T,B])=>l<R&&L<r&&t<B&&T<b;
 const tableNo=p=>p.id===3?2:p.id-4;
 function sizeOf(p){
+ if(p.id===7)return [32,32];
+ if(p.id===6)return p.r%2?[32,96]:[96,32];
  if(p.id===1)return [64,64];
  const dims=p.id<3?[64,32]:[p.id===3?128:192,64];
  return p.r%2?dims.reverse():dims;
@@ -24,6 +26,7 @@ function fitsFloor(p){
  const [width,height]=p.id<3?fixtureSize(p):[0,0];
  const top=p.id<3?b-height:t-12;
  const overhang=Math.max(0,(width-(r-l))/2);
+ if(p.room)return upperBounds([l-overhang,r+overhang,t,b]);
  const edge=Math.max(22,52-(Math.max(212,top)-212)*.17);
  return within([l,r,t,b])&&l-overhang>=edge&&r+overhang<=512-edge;
 }
@@ -37,7 +40,7 @@ function tablePose(p){
 // One flood from the door proves that every interaction remains reachable.
 // The same predecessor map supplies the guests' paths in both directions.
 function solve(items,hero=null){
- const active=items.filter(p=>p.u!==null),rects=active.map(box);
+ const active=items.filter(p=>!p.room&&p.u!==null),rects=active.map(box);
  for(let i=0;i<rects.length;i++){
   const area=rects[i];
   if(!fitsFloor(active[i]))return {error:'За границей пола'};
@@ -78,7 +81,12 @@ function solve(items,hero=null){
   }
   return best;
  }
- for(const p of active.filter(q=>q.id>=3)){
+ for(const p of active.filter(q=>q.id>=6)){
+  const [l,r,t,b]=box(p);
+  const candidates=[[p.u,b+8],[l-16,(t+b)/2],[p.u,t-8],[r+16,(t+b)/2]];
+  if(!candidates.some(([a,y],j)=>(j===p.r||p.id===7)&&prev[key(a,y)]))return {error:'Оставь подход к припасам'};
+ }
+ for(const p of active.filter(q=>q.id>=3&&q.id<=5)){
   const pose=tablePose(p),{sx,sy,tx,ty}=pose;
   const seat=near(sx,sy+22,52),service=near(tx,ty+28,76);
   if(!seat||!service)return {error:'Оставь проход к столу'};

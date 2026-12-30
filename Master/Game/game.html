@@ -51,10 +51,10 @@ header:has(#clock:not([hidden])) h1{font-size:16px;margin:0 0 2px}
 <dialog id="dialog"><div id="banner"><canvas id="sceneArt" width="1024" height="244"></canvas><canvas id="portrait" width="164" height="180"></canvas><small id="category"></small><h2 id="heading"></h2></div><div id="stats" hidden></div><p id="speech"></p><div id="market" hidden></div><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 const $=s=>document.querySelector(s), map=$('#map'),ctx=map.getContext('2d'),dlg=$('#dialog');
-const titles=['Заброшенная таверна','Скромная таверна'];
+const titles=['Заброшенная таверна','Скромная таверна','Уютная таверна'];
 function loadImage(src){const image=new Image();image.src=src;return image}
 const actors=loadImage('duo.png');
-const yards=['../Art/yard-I-v3.png','../Art/yard-II.png'].map(loadImage);
+const yards=['../Art/yard-I-v3.png','../Art/yard-II.png','../Art/yard-III.png'].map(loadImage);
 let level=0,x=256,y=688,face=1,path=[],dest=null,step=0,task=0,hints=true,ready=false;
 const spots=[['Бром',183,462,218,510,45,46],['Почта',375,555,342,570,29,39],['Объявления',112,540,166,548,42,55],['Колодец',445,499,401,568,47,63],['Дверь',282,415,282,484,37,62]];
 const tasks=[0,1,2,3,4],messages=['Поговори с Бромом у двери','Забери письмо из ящика','Прочти объявление плотника','Набери воды в колодце','Вернись к двери таверны','Войди в зал через дверь'];
@@ -69,6 +69,7 @@ const bromHeight=72;
 <script src="finishes.js"></script>
 <script src="layout.js"></script>
 <script src="panels.js"></script>
+<script src="expansion.js"></script>
 <script>
 
 function goal(){
@@ -78,9 +79,11 @@ function goal(){
  $('#seat').textContent=sitting?'Встать':tables.some(Boolean)?'Стол '+(targetTable()+1):'Сесть';
  $('#goal').textContent=inside?serviceGoal():messages[task];
  $('#status').hidden=inside;
+ $('#leave').textContent=upper===2?'На площадку':upper?'В зал':'Во двор';
+ if(upper)upperGoal();
  if(plan)showPlan();
  if(sample)sampleLabels();
- $('#status').textContent=task<5?'Первый огонь · '+task+' / 5':'Таверна · II';
+ $('#status').textContent=task<5?'Первый огонь · '+task+' / 5':level===2?'Таверна · III':'Таверна · II';
 }
 function setLevel(i){
  level=i;path=[];dest=null;
@@ -98,7 +101,7 @@ function popup(kind,title,body,label,action,portrait=-1){
  dlg.querySelectorAll('.extra').forEach(b=>b.remove());
  $('#market').hidden=true;$('#ok').disabled=false;
  $('#reset').hidden=true;$('#files').hidden=true;
- $('#back').textContent=inside?'Назад в зал':'Назад во двор';
+ $('#back').textContent=upper?'Назад':inside?'Назад в зал':'Назад во двор';
  $('#category').textContent=kind;$('#heading').textContent=title;$('#speech').textContent=body;
  let p=$('#portrait'),c=p.getContext('2d');p.style.display=portrait>=0?'block':'none';c.clearRect(0,0,164,180);
  if(portrait>=0)actor(c,portrait?3:2,3,82,177,154);
@@ -123,6 +126,7 @@ function interact(i){
 }
 // Coordinates in a 512 × 768 yard. Footprint collisions, not sprite rectangles.
 function walk(a,b){
+ if(upper)return upstairsWalk(a,b);
  if(inside)return hallWalk(a,b);
  if(b>=688)return b<=742&&a>=105&&a<=395;
  if(b>=602)return a>=236&&a<=276;
@@ -143,6 +147,7 @@ map.onclick=e=>{
  if(sample)return;
  if(plan)return;
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
+ if(upper)return upperTap(a,b);
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
  let i=spots.findIndex((spot,id)=>(id!==0||task<5)&&(hit(spot)||(hints&&Math.hypot(a-spot[1],b-spot[2]+spot[6]+6)<24)));
  if(b<447&&i<0){$('#goal').textContent='Для прогулки открыт передний двор';setTimeout(goal,1700);return}
@@ -158,9 +163,9 @@ function frame(now){
  let budget=dt*155;
  while(budget>0&&path.length){let [a,b]=path[0],dx=a-x,dy=b-y,d=Math.hypot(dx,dy);face=Math.abs(dx)>Math.abs(dy)?dx<0?2:3:dy<0?1:0;
  if(d<=budget){x=a;y=b;path.shift()}else{x+=dx*budget/d;y+=dy*budget/d}budget-=d}
- step+=dt;if(!path.length){let i=dest.i;dest=null;if(i>=0){if(inside)hallAction(i);else{face=[2,3,2,1,1][i];interact(i)}}saveGame()}}
+ step+=dt;if(!path.length){let i=dest.i;dest=null;if(i>=0){if(upper)upperAction(i);else if(inside)hallAction(i);else{face=[2,3,2,1,1][i];interact(i)}}saveGame()}}
  ctx.setTransform(2,0,0,2,0,0);
- if(inside)drawHall(now);else drawYard(now);
+ if(upper)drawUpper(now);else if(inside)drawHall(now);else drawYard(now);
  requestAnimationFrame(frame)
 }
 function drawYard(now){
@@ -184,5 +189,5 @@ function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
 installLayout();setLevel(0);restore();goal();
-Promise.all([actors,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+Promise.all([actors,works,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

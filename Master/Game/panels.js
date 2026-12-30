@@ -9,7 +9,7 @@ function illustrate(kind,title,portrait){
  else if(/Меню таверны|Закупить|Запасы|порци/.test(title)||kind.startsWith('Стол'))index=2;
  else if(/день|смен|дня|гости|двери|таверна/i.test(title)||kind.startsWith('Двор'))index=3;
  else if(/Бром|Поставки/.test(title))index=4;
- else if(/мебель|Мебель|Рудд/.test(title))index=5;
+ else if(/мебель|Мебель|Рудд|ремонта|Ремонт|Кладовая|комната/.test(title))index=5;
  illustration(index);
  dlg.dataset.scene=index;
  dlg.classList.toggle('hasFace',portrait>=0);

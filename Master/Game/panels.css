@@ -58,3 +58,4 @@
  #tools #cancelPiece,#tools #rotatePiece{max-width:34px}
 }
 dialog#dialog:has(#market:not([hidden])){padding-top:0}
+#stats progress{accent-color:#e0ac59;width:100%;margin-top:12px}

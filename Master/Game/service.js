@@ -24,12 +24,16 @@ function accounts(d){
  });
  for(const i of d.stock)expenses+=menu(i).cost;
  for(const g of d.tables)if(g&&!paid(g))expenses+=menu(g.item).cost;
- return {income,expenses:expenses+furnishingCost(d.furniture)};
+ return {income,expenses:expenses+furnishingCost(d.furniture)+(d.build?.paid||0)};
 }
 function gameData(){
- return {version:6,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:7,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
+ const d=beforeExpansion(data);
+ return d?.version===6?{...d,version:7,build:null,upper:0,pantry:false}:d;
+}
+function beforeExpansion(data){
  const d=beforeBarrels(data);
  if(d?.version!==5||!Array.isArray(d.furniture)||d.furniture.length>18)return d;
  const next={...d,version:6};
@@ -84,10 +88,10 @@ function legacySave(d){
 function valid(data){
  const d=upgrade(data);
  const item=i=>Number.isInteger(i)&&i>=0&&i<36;
- if(!d||d.version!==6||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
+ if(!d||d.version!==7||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
   !Number.isSafeInteger(d.cash)||d.cash<0||!Number.isSafeInteger(d.served)||d.served<0||d.served>1e9||
   !Array.isArray(d.sales)||d.sales.length!==36||d.sales.some(n=>!Number.isInteger(n)||n<0)||
-  d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>18||!d.stock.every(item)||
+  d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>24||!d.stock.every(item)||
   !Array.isArray(d.tables)||d.tables.length!==(d.furniture.some(p=>p.id===3&&p.u!==null)?3:2)||
   !Number.isInteger(d.chair)||d.chair<0||d.chair>=d.tables.length||
   typeof d.inside!=='boolean'||typeof d.hints!=='boolean'||typeof d.sitting!=='boolean'||
@@ -117,10 +121,11 @@ function restore(){
   if(!data)return;
   if(!valid(data))throw Error();
   const d=upgrade(data);
-  ({snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  ({build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
   installLayout();
-  setLevel(task===5?1:0);
+  setLevel(renovated()?2:task===5?1:0);
   if(d.inside)changeScene(true);
+  if(d.upper)enterFloor(d.upper,true);
   if(Number.isFinite(d.x)&&Number.isFinite(d.y)&&walk(d.x,d.y)){
    x=d.x;y=d.y;face=[0,1,2,3].includes(d.face)?d.face:1;
   }
@@ -157,7 +162,7 @@ function updateService(){
  });
  const i=tables.findIndex((g,k)=>!g&&!(sitting&&chair===k));
  if(shift.mode==='closing')finishDay();
- if(!sample&&!plan&&shift.mode==='open'&&inside&&stock.length&&i>=0&&!tables.some(g=>entering(g)||paid(g)&&g.departure-now<2*travel+settle)){
+ if(!sample&&!plan&&shift.mode==='open'&&inside&&!upper&&stock.length&&i>=0&&!tables.some(g=>entering(g)||paid(g)&&g.departure-now<2*travel+settle)){
   let kind=(served+tables.filter(g=>g&&!paid(g)).length)%names.length;
   while(tables.some(g=>g?.kind===kind))kind=(kind+1)%names.length;
   tables[i]={item:stock.shift(),kind,state:'waiting',arrivedAt:now+travel+settle,departure:0};
@@ -299,7 +304,8 @@ function openLedger(){
  const rows=task<2?['Ключ от таверны дяди']:[['От матери','+10 сер.','profit']];
  if(task>=3)rows.push(['Ремонт','−5 сер.','expense']);
  if(task===5){
-  rows.push(['Выручка','+'+income+' сер.','profit'],['Закупки','−'+expenses+' сер.','expense']);
+  rows.push(['Выручка','+'+income+' сер.','profit'],['Закупки','−'+(expenses-(build?.paid||0))+' сер.','expense']);
+  if(build)rows.push(['Ремонт этажа','−'+build.paid+' сер.','expense']);
   if(furniture.length)rows.push(['Из них мебель',furnishingCost(furniture)+' сер.']);
   rows.push(['Оплачено заказов',served],['Репутация',standing()],'Первый зал');
   lines.forEach(line=>{const [key,...rest]=line.split(' · ');rows.push([key,rest.join(' · ')])});
@@ -308,9 +314,12 @@ function openLedger(){
  }
  panelRows(rows,saved?'Сохранено в этом браузере':'Автосохранение недоступно');
 }
-$('#ledger').onclick=()=>{openLedger();if(inside&&served)extraAction('Мебель для зала',()=>shop());if(task===5)extraAction('Отчёт за день',shiftPanel)};
+$('#ledger').onclick=()=>{openLedger();if(inside&&served&&upper!==1)extraAction(upper?'Мебель для комнаты':'Мебель для зала',()=>shop());
+ if(upper)extraAction('Назначение комнаты',roomPanel);
+ if(inside&&served&&!upper)extraAction(renovated()?'Подняться наверх':build?'Ремонт · '+remaining():'Смета Рудда',()=>renovated()?goHall(6):estimate());
+ if(task===5)extraAction('Отчёт за день',shiftPanel)};
 $('#guide').onclick=()=>{
- popup('Blackcrown Inn','Управление',inside?
+ popup('Blackcrown Inn','Управление',upper?'Коснись двери для перехода. Выбери назначение комнаты через книгу хозяина. Переноси вещи между этажами через хранение. Для подачи блюда спустись в зал.':inside?
  'Коснись пола, чтобы пройти. В ларе справа покупай продукты и напитки. У очага выбери стол. Отнеси блюдо гостю с тем же номером. Бром сам подаст напитки. «Дуэт» даёт два разных заказа. Часы вверху открывают отчёт и управление сменой. Запас виден в кошельке. После первой продажи у Брома можно менять поставщика и цены. Мебель продаётся через кошелёк после первой продажи.':
  'Коснись земли, чтобы идти. Нажми на предмет, и герой сам подойдёт. Золотой ромб показывает цель. Нажми на кошелёк, чтобы открыть книгу хозяина.',
  hints?'Скрыть метки':'Показать метки',()=>{hints=!hints;saveGame()});

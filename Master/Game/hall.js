@@ -24,7 +24,7 @@ function hallWalk(a,b){
 }
 function changeScene(toHall){
  if(toHall&&task!==5)return;
- inside=toHall;
+ upper=0;inside=toHall;
  sitting=false;
  path=[];dest=null;
  x=inside?364:spots[4][3];y=inside?680:492;face=inside?1:0;
@@ -62,6 +62,7 @@ function hallAction(i){
   if(desks.includes(i)||tables[k])return serve(k);
   return sit(true,k);
  }
+ if(i===6)return renovated()?enterFloor(1):estimate();
  if(i===2&&served)return tradePanel();
  if(i===3)return cook();
  if(i===4)return supplies();
@@ -72,10 +73,10 @@ function hallAction(i){
  };
  popup('Первый зал',hallSpots[i][0],lines[i],'Вернуться',null,i===2?1:-1);
 }
-$('#seat').onclick=()=>sitting?sit(false):goHall(stools[targetTable()]);
-$('#leave').onclick=()=>goHall(1);
+$('#seat').onclick=()=>upper?roomPanel():sitting?sit(false):goHall(stools[targetTable()]);
+$('#leave').onclick=()=>upper?upperTap(256,548):goHall(1);
 function marks(){
- const points=[[2,150,196],[3,312,105],[4,426,300],[1,364,741]];
+ const points=[[6,420,102],[2,150,196],[3,312,105],[4,426,300],[1,364,741]];
  if(!sitting)layout.points.forEach(({sx,sy},i)=>{if(!tables[i])points.push([stools[i],sx,sy-31])});
  return points;
 }
@@ -87,6 +88,7 @@ function hallTarget(a,b,hit){
  for(const [i,{sx,sy}] of layout.points.entries()){
   if(tables[i]&&Math.abs(a-sx)<=39&&b>=sy-112&&b<=sy+26)return stools[i];
  }
+ for(const i of [...stools,...desks])if((i<9||tables.length===3)&&hit(hallSpots[i]))return i;
  return hallSpots.findIndex((spot,i)=>(i<9||tables.length===3)&&hit(spot));
 }
 function glow(a,b,r,alpha){
@@ -101,6 +103,7 @@ function prop(id,left,top,width){
 }
 function drawHall(now){
  ctx.drawImage(roomBackground(),0,0,512,768);
+ drawRepairs(now);
  prop(5,74,128,106);
  prop(6,174,90,32);
  glow(193,114,89,.35);

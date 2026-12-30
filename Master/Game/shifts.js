@@ -35,7 +35,7 @@ function displayClock(){
  const label=shift.mode==='open'?'Открыто':shift.mode==='closing'?'Закрываемся':'Закрыто';
  $('#clock').textContent='День '+shift.day+' · '+clockText()+' · '+label+' ▾';
  $('#clock').dataset.mode=shift.mode;
- $('#title').textContent=inside?'Первый зал':titles[level];
+ $('#title').textContent=upper?upperName():inside?'Первый зал':titles[level];
 }
 function finishDay(){
  if(shift.mode!=='closing'||tables.some(Boolean))return;
@@ -59,8 +59,9 @@ function nextDay(){
 }
 function tickClock(seconds){
  if(task!==5||sample||plan||dlg.open||document.hidden||shift.mode!=='open')return;
- const prev=Math.floor(shift.minute);
+ const start=shift.minute,prev=Math.floor(start);
  shift.minute=Math.min(closes,shift.minute+seconds*2);
+ advanceWorks(shift.minute-start);
  if(shift.minute>=closes)stopEntry();
  else if(prev!==Math.floor(shift.minute)){
   displayClock();
@@ -82,7 +83,7 @@ function historyPanel(){
  const rows=shift.history.map(([day,n,revenue,spent,used])=>
   'День '+day+'   ·   '+n+' зак.   ·   '+signed(revenue-spent)+'   ·   '+signed(revenue-used));
  popup('Книга хозяина','Последние смены','День   ·   Заказы   ·   Касса   ·   Прибыль\n\n'+rows.join('\n')+
-  '\n\nКасса учитывает продукты и мебель. Прибыль учитывает только стоимость проданных порций.','К смене',shiftPanel);
+  '\n\nКасса учитывает продукты, мебель и ремонт. Прибыль учитывает только стоимость проданных порций.','К смене',shiftPanel);
 }
 function shiftPanel(){
  const closed=shift.mode==='closed',closing=shift.mode==='closing';
@@ -96,7 +97,8 @@ function shiftPanel(){
    'Бром перестанет впускать гостей до завтра. Обслужи тех, кто уже в зале. Запасы останутся в ларе.',
    'Закрыть двери',()=>{stopEntry();if(shift.mode==='closed')shiftPanel()}));
  const [n,revenue,spent,used]=today();
- panelRows([['Обслужено гостей',n],['Выручка',revenue+' сер.','profit'],['Закупки',spent+' сер.','expense'],
+ panelRows([['Обслужено гостей',n],['Выручка',revenue+' сер.','profit'],['Закупки',(spent-repairToday())+' сер.','expense'],
+  ...(repairToday()?[['Ремонт этажа',repairToday()+' сер.','expense']]:[]),
   ['Изменение кассы',signed(revenue-spent)+' сер.'],['Прибыль от продаж',signed(revenue-used)+' сер.','profit'],['В кошельке',cash+' сер.']],details.split('\n\n').at(-1));
  if(shift.history.length)extraAction('История смен',historyPanel);
 }
@@ -109,7 +111,8 @@ function shadeScene(){
  ctx.fillStyle='rgba(9,15,45,'+dark*(inside ? .30 : .47)+')';
  ctx.fillRect(0,0,512,768);
  ctx.globalCompositeOperation='screen';
- if(inside){
+ if(upper)glow(180,195,120,.35*dark);
+ else if(inside){
   glow(191,115,130,.39*dark);glow(310,220,174,.48*dark);
  }else{
   glow(spots[4][1],spots[4][2],116,.38*dark);

@@ -13,7 +13,7 @@ function menu(i){
 function fame(){
  return sales.reduce((points,n,i)=>points+n*menu(i).points,0);
 }
-function capacity(){return fame()>=10?18:12}
+function capacity(){return (fame()>=10?18:12)+(stockroom()?6:0)}
 function standing(){
  const points=fame();
  return (points>=10?'Известны в квартале':points>=4?'На слуху':'Первые гости')+' · '+points;
@@ -33,7 +33,7 @@ function tradePanel(back){
   rateButton.textContent=rate?'Кружка · Наценка +1 сер. ↔':'Кружка · Обычная цена ↔';
   panelRows([['Качество',vendor?'Отборное':'Обычное'],['Доплата поставщику',vendor?'1 сер.':'Нет'],
     'Цены за кружку',...drinks.map(d=>[d.name,(d.price+rate)+' сер.']),['Репутация за заказ','+'+quote.points,'profit']],
-    (fame()>=10?'Ларь вмещает 18 порций.':'При 10 очках ларь вместит 18 порций.')+' Новые условия действуют со следующей закупки.');
+    (fame()>=10?'Ларь вмещает '+capacity()+' порц.':'При 10 очках ларь вместит '+(capacity()+6)+' порц.')+' Новые условия действуют со следующей закупки.');
  }
  vendorButton.onclick=()=>{vendor=1-vendor;preview()};
  rateButton.onclick=()=>{rate=1-rate;preview()};
