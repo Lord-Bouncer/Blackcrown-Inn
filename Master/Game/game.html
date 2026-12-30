@@ -40,13 +40,15 @@ header:has(#clock:not([hidden])) h1{font-size:16px;margin:0 0 2px}
 #swatches #applyStyle,#swatches #cancelStyle{max-width:42px;font-size:20px}
 #applyStyle{background:#d9b579;color:#121719}
 @media(max-width:350px){#swatches button{font-size:12px}}
+
+/* panels */
 </style>
 <main><header><button id="bio" aria-label="Герой"><canvas width="96" height="96" id="avatar"></canvas></button><div><small id="brand">♛ Blackcrown Inn</small><h1 id="title"></h1><button hidden id="clock"></button></div><button id="guide" aria-label="Подсказки"><svg viewBox="0 0 24 24"><path d="M12 3 19 10 12 21 5 10Z M12 7v6m0 2v2"/></svg></button></header>
 <section><canvas id="map" width="1024" height="1536"></canvas><div id="goal"></div><div id="load">Открываем ворота…</div></section>
 <div id="warning" hidden>Браузер не сохранил прогресс</div>
 <footer><button id="ledger" aria-label="Книга хозяина"></button><span id="status"></span>
-<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer><footer id="tools" hidden><button id="cancelPiece">Отмена</button><button id="storePiece">Убрать</button><button id="placePiece"></button></footer><footer id="swatches" hidden><button id="floor"></button><button id="wall"></button><button id="cancelStyle" aria-label="Отменить">×</button><button id="applyStyle" aria-label="Сохранить отделку">✓</button></footer></main>
-<dialog id="dialog"><canvas id="portrait" width="164" height="180"></canvas><small id="category"></small><h2 id="heading"></h2><p id="speech"></p><div id="market" hidden></div><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
+<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer><footer id="tools" hidden><button id="cancelPiece" aria-label="Отмена">×</button><button id="gridSwitch"></button><button id="rotatePiece" aria-label="Повернуть на 90 градусов">↻</button><button id="storePiece">Убрать</button><button id="placePiece"></button></footer><footer id="swatches" hidden><button id="floor"></button><button id="wall"></button><button id="cancelStyle" aria-label="Отменить">×</button><button id="applyStyle" aria-label="Сохранить отделку">✓</button></footer></main>
+<dialog id="dialog"><div id="banner"><canvas id="sceneArt" width="1024" height="244"></canvas><canvas id="portrait" width="164" height="180"></canvas><small id="category"></small><h2 id="heading"></h2></div><div id="stats" hidden></div><p id="speech"></p><div id="market" hidden></div><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 const $=s=>document.querySelector(s), map=$('#map'),ctx=map.getContext('2d'),dlg=$('#dialog');
 const titles=['Заброшенная таверна','Скромная таверна'];
@@ -65,6 +67,8 @@ const bromHeight=72;
 <script src="trade.js"></script>
 <script src="furniture.js"></script>
 <script src="finishes.js"></script>
+<script src="layout.js"></script>
+<script src="panels.js"></script>
 <script>
 
 function goal(){
@@ -98,7 +102,7 @@ function popup(kind,title,body,label,action,portrait=-1){
  $('#category').textContent=kind;$('#heading').textContent=title;$('#speech').textContent=body;
  let p=$('#portrait'),c=p.getContext('2d');p.style.display=portrait>=0?'block':'none';c.clearRect(0,0,164,180);
  if(portrait>=0)actor(c,portrait?3:2,3,82,177,154);
- $('#ok').textContent=label||'Понятно';$('#ok').onclick=()=>{dlg.close();if(action)action()};$('#back').style.display=action?'block':'none';dlg.showModal()
+ $('#ok').textContent=label||'Понятно';$('#ok').onclick=()=>{dlg.close();if(action)action()};$('#back').style.display=action?'block':'none';illustrate(kind,title,portrait);dlg.showModal();dlg.scrollTop=0
 }
 $('#back').onclick=()=>dlg.close();
 $('#bio').onclick=()=>popup('Хозяин таверны','Наследник','21 год. После смерти матери ты получил ключ от таверны пропавшего дяди. Бром, его бывший бармен, узнал тебя у ворот.','Вернуться',null,0)
@@ -137,7 +141,7 @@ function route(tx,ty){
 map.onclick=e=>{
  if(!ready)return;const r=map.getBoundingClientRect(),a=(e.clientX-r.left)*512/r.width,b=(e.clientY-r.top)*768/r.height;
  if(sample)return;
- if(plan)return movePlan(a,b);
+ if(plan)return;
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
  let i=spots.findIndex((spot,id)=>(id!==0||task<5)&&(hit(spot)||(hints&&Math.hypot(a-spot[1],b-spot[2]+spot[6]+6)<24)));
@@ -179,6 +183,6 @@ function drawHero(){
 function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
-setLevel(0);restore();goal();
-Promise.all([actors,...yards,visitorWalk,visitorSeat,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+installLayout();setLevel(0);restore();goal();
+Promise.all([actors,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

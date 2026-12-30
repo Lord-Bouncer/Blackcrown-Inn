@@ -95,6 +95,9 @@ function shiftPanel(){
   closed?nextDay:closing?null:()=>popup('День '+shift.day,'Закрыть двери?',
    'Бром перестанет впускать гостей до завтра. Обслужи тех, кто уже в зале. Запасы останутся в ларе.',
    'Закрыть двери',()=>{stopEntry();if(shift.mode==='closed')shiftPanel()}));
+ const [n,revenue,spent,used]=today();
+ panelRows([['Обслужено гостей',n],['Выручка',revenue+' сер.','profit'],['Закупки',spent+' сер.','expense'],
+  ['Изменение кассы',signed(revenue-spent)+' сер.'],['Прибыль от продаж',signed(revenue-used)+' сер.','profit'],['В кошельке',cash+' сер.']],details.split('\n\n').at(-1));
  if(shift.history.length)extraAction('История смен',historyPanel);
 }
 $('#clock').onclick=shiftPanel;

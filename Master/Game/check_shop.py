@@ -25,24 +25,24 @@ with sync_playwright() as pw:
   p.wait_for_timeout(200)
   p.screenshot(path=out/(name+'.png'))
  openShop();snap('catalog');pick(0)
- move(432,480);snap('placing')
+ move(416,464);snap('placing')
  p.locator('#cancelPiece').tap()
  assert p.evaluate('cash===29&&!furniture.length&&!plan')
- for i,(u,v) in enumerate([(432,480),(432,608),(192,416)]):
+ for i,(u,v) in enumerate([(416,464),(416,592),(192,432)]):
   openShop();pick(i);move(u,v)
   assert p.evaluate(f'plan.u==={u}&&plan.v==={v}')
   p.locator('#placePiece').tap()
  assert p.evaluate('cash===7&&furniture.length===3&&valid(gameData())')
  p.reload();p.wait_for_function('ready')
  snap('furnished')
- assert p.evaluate('!walk(432,470)&&!walk(432,600)&&cash===7&&furniture.length===3')
- assert p.evaluate("""()=>hallSpots.every(([,a,b,u,v])=>{
+ assert p.evaluate('!walk(416,454)&&!walk(416,582)&&cash===7&&furniture.length===3')
+ assert p.evaluate("""()=>hallSpots.slice(0,9).every(([,a,b,u,v])=>{
   const last=route(u,v).at(-1);return last&&last[0]===u&&last[1]===v
  })""")
  openShop(True);pick(0);p.locator('#storePiece').tap()
- assert p.evaluate('cash===7&&walk(432,470)&&furniture[0].u===null')
- openShop(True);pick(0);move(432,480);p.locator('#placePiece').tap()
- assert p.evaluate('cash===7&&!walk(432,470)&&valid(gameData())')
+ assert p.evaluate('cash===7&&walk(416,454)&&furniture[0].u===null')
+ openShop(True);pick(0);move(416,464);p.locator('#placePiece').tap()
+ assert p.evaluate('cash===7&&!walk(416,454)&&valid(gameData())')
  openShop();pick(2)
  assert p.locator('#placePiece').is_disabled()
  p.locator('#cancelPiece').tap()

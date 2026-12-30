@@ -1,0 +1,60 @@
+/* Painted headers, gilded edges and readable tabular totals. */
+#dialog{width:min(94vw,410px);max-height:94dvh;padding:0 15px 15px;overflow:auto;overscroll-behavior:contain;background:linear-gradient(115deg,#22272a,#14181c 68%);border:1px solid #bc9456;border-radius:8px;box-shadow:0 20px 70px #000b,inset 0 0 0 3px #100f10,inset 0 0 0 4px #655037;color:#f9ecd4}
+#dialog::backdrop{background:#030408bd;backdrop-filter:blur(2px)}
+#banner{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:center;min-height:clamp(85px,23vw,104px);margin:4px -11px 12px;padding:12px;border-bottom:1px solid #b78a49;overflow:hidden}
+#sceneArt,#banner:after{position:absolute;inset:0;height:100%;width:100%;z-index:-2;object-fit:cover;pointer-events:none;filter:none}
+#banner:after{content:'';z-index:-1;background:linear-gradient(90deg,#090e17f5 0%,#090c13b0 40%,#0a0c1205 83%),linear-gradient(0deg,#07080780,transparent 70%)}
+#banner:before{content:'◆';color:#edbd6c;font-size:10px;position:absolute;bottom:-5px;left:49%}
+#category{font:600 10px/1.3 system-ui;letter-spacing:1.35px;color:#edc581;text-shadow:0 1px 3px black}
+#heading{font:normal clamp(22px,6.6vw,29px)/1.07 Georgia,serif;color:#fff0d1;max-width:79%;text-wrap:balance;margin:6px 0 0;text-shadow:0 2px 4px #000}
+#portrait{position:absolute;right:9px;bottom:0;filter:drop-shadow(0 0 6px #000)}
+.hasFace #heading,.hasFace #category{max-width:70%}
+#dialog p{margin:10px 0;font:16px/1.45 Georgia,serif;color:#ece0c8}
+#dialog button{min-height:43px;background:linear-gradient(#303437,#22272a);border:1px solid #796142;color:#f1dbb2;box-shadow:inset 0 0 0 2px #15181b;border-radius:5px;font:16px Georgia;touch-action:manipulation}
+#dialog button:disabled{opacity:.52}
+#dialog button:active{filter:brightness(1.3)}
+#dialog button:focus-visible{outline:2px solid #f4d690}
+#dialog #ok{color:#241508;font-weight:bold;background:linear-gradient(#f2cf89,#c29453);border-color:#f5d89d;box-shadow:inset 0 0 0 2px #946332,inset 0 0 0 3px #e6bc76}
+#dialog #back{background:#101518;border-color:#514533;color:#c5b69d}
+#dialog #reset{color:#efae98}
+#stats>div:not(.sectionTitle,.plateLine){display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:6px 1px;border-bottom:1px solid #efcc8d1c;font:14px/1.25 system-ui;color:#d4cbba}
+#stats b{text-align:right;font-weight:550;font-variant-numeric:tabular-nums;color:#f9e9c9}
+#stats .profit b{color:#9fe0bb}
+#stats .expense b{color:#ecad94}
+#stats .sectionTitle{color:#d9b170;text-transform:uppercase;letter-spacing:1.65px;font:600 10px system-ui;margin:13px 0 2px}
+#stats .plateLine{display:flex;justify-content:center;gap:24px}
+#stats canvas{width:72px;height:72px;filter:drop-shadow(0 4px 3px #0006);pointer-events:none}
+#stats:not([hidden])+#speech{color:#c7c1b4;font:13px/1.4 system-ui;margin:11px 0 4px}
+#dialog #market button{font-size:14px;min-width:0;padding:4px 1px;min-height:40px}
+#market button canvas{margin:0 auto 3px;width:clamp(40px,12vw,56px);height:auto;filter:drop-shadow(0 3px 4px #0006);pointer-events:none}
+#dialog #market [aria-pressed=true]{color:#ffe7ab;border-color:#efbb67;background:linear-gradient(#614426,#37291d);box-shadow:inset 0 0 0 2px #342318}
+#dialog #market .terms{color:#ebc47e;margin-top:0;font-size:15px}
+#market output{font:14px/1.5 system-ui;background:#0a0d106e;border-left:2px solid #b7864e;padding:7px 10px;color:#e5d4b8}
+#dialog .goods button{display:flex;text-align:left;background:#101315ad}
+#dialog .goods canvas{width:43px;height:53px}
+#dialog .goods small{color:#f5bd70;margin-top:4px}
+#tools button{padding:1px;font-size:13px;min-width:0}
+#tools #rotatePiece,#tools #cancelPiece{max-width:43px;font-size:24px}
+#tools #gridSwitch{flex:1.25}
+#tools #gridSwitch[aria-pressed=true]{color:#a7e4c4;border-color:#7caf94}
+#tools #storePiece{flex:.84}
+#tools #placePiece{flex:1.6}
+.placing #clock{display:none}
+.placing header{height:60px}
+.placing #title{font-size:16px}
+@media(max-height:680px){
+ #dialog{padding:0 10px 10px;max-height:97dvh}
+ #banner{margin:4px -6px 6px;min-height:70px;padding:9px}
+ #heading{font-size:21px}
+ #portrait{height:66px;width:61px}
+ #dialog button{min-height:39px;margin-top:5px;font-size:15px}
+ #dialog #market button{min-height:34px;font-size:13px}
+ #market small{margin-top:5px}
+ #market output{font-size:12px;line-height:1.35;margin:5px 0 0;padding:4px 7px}
+ #market button canvas{width:32px}
+ #stats>div:not(.sectionTitle,.plateLine){padding:4px 0;font-size:13px}
+ #dialog p{font-size:15px}
+ #tools button{font-size:12px}
+ #tools #cancelPiece,#tools #rotatePiece{max-width:34px}
+}
+dialog#dialog:has(#market:not([hidden])){padding-top:0}

@@ -3,7 +3,7 @@ const roomImages = ['../Art/Hall/H01.png','../Art/Hall/A01.png','../Art/Hall/A02
  '../Art/Hall/A03.png','../Art/Hall/A04.png','../Art/Hall/A05.png','../Art/Hall/A06.png',
  '../Art/Hall/A07.png','../Art/Hall/hero-seat.png'].map(loadImage);
 let inside=false, sitting=false, seatTime=0;
-const seatOffsets=[[0,0],[0,156],[250,32]];
+
 const stools=[0,7,9],desks=[5,8,10];
 const hallSpots=[
  // title, tap centre, approach, tap radii
@@ -19,12 +19,8 @@ const hallSpots=[
  ['Табурет III',370,536,316,568,24,34],
  ['Стол III',431,520,316,528,40,36]
 ];
-const solids=[
- [54,248,260,329], [110,187,209,276], [240,382,190,249],
- [362,485,321,371], [87,284,481,531], [87,284,637,687]
-];
 function hallWalk(a,b){
- return a>=46&&a<=466&&b>=222&&b<=716&&!furniture.some(p=>blockedBy(p,a,b))&&!solids.some(([l,r,t,d])=>a>=l&&a<=r&&b>=t&&b<=d);
+ return a>=46&&a<=466&&b>=222&&b<=716&&!layout.mask[Math.round(b/4)*128+Math.round(a/4)];
 }
 function changeScene(toHall){
  if(toHall&&task!==5)return;
@@ -80,9 +76,7 @@ $('#seat').onclick=()=>sitting?sit(false):goHall(stools[targetTable()]);
 $('#leave').onclick=()=>goHall(1);
 function marks(){
  const points=[[2,150,196],[3,312,105],[4,426,300],[1,364,741]];
- if(!sitting&&!tables[0])points.push([0,119,465]);
- if(!sitting&&!tables[1])points.push([7,119,621]);
- if(!sitting&&tables.length===3&&!tables[2])points.push([9,369,497]);
+ if(!sitting)layout.points.forEach(({sx,sy},i)=>{if(!tables[i])points.push([stools[i],sx,sy-31])});
  return points;
 }
 function hallTarget(a,b,hit){
@@ -90,11 +84,9 @@ function hallTarget(a,b,hit){
   const marker=marks().find(([,u,v])=>Math.hypot(a-u,b-v)<24);
   if(marker)return marker[0];
  }
- if(a>=78&&a<=164){
-  if(tables[0]&&b>=380&&b<=526)return 0;
-  if(tables[1]&&b>=536&&b<=682)return 7;
+ for(const [i,{sx,sy}] of layout.points.entries()){
+  if(tables[i]&&Math.abs(a-sx)<=39&&b>=sy-112&&b<=sy+26)return stools[i];
  }
- if(tables[2]&&a>=328&&a<=408&&b>=410&&b<=558)return 9;
  return hallSpots.findIndex((spot,i)=>(i<9||tables.length===3)&&hit(spot));
 }
 function glow(a,b,r,alpha){
@@ -121,18 +113,12 @@ function drawHall(now){
   [282,()=>drawBartender(time)],
   [321,()=>prop(1,63,254,178)],
   [362,()=>prop(4,373,311,105)],
-  [520,()=>prop(7,101,481,38)],
-  [522,()=>prop(2,142,467,132)],
-  [676,()=>prop(7,101,637,38)],
-  [678,()=>prop(2,142,623,132)]
  ];
  addFurniture(layers);
  tables.forEach((g,i)=>{if(g)addVisitor(layers,time,g,i)});
  if(sitting){
   const progress=Math.max(0,Math.min(1,(now-seatTime)/190));
-  const [dx,dy]=seatOffsets[chair];
-  const top=437+dy+22*(1-progress)**2;
-  layers.push([521+dy,()=>ctx.drawImage(roomImages[8],338,148,521,991,101+dx,top,39,75)]);
+  seatLayer(layers,chair,-1,22*(1-progress)**2);
  }
  else layers.push([y,drawHero]);
  layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw());

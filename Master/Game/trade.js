@@ -31,11 +31,9 @@ function tradePanel(back){
   const quote=menu(offer(0,vendor,rate));
   vendorButton.textContent='Поставщик · '+suppliers[vendor]+' ↔';
   rateButton.textContent=rate?'Кружка · Наценка +1 сер. ↔':'Кружка · Обычная цена ↔';
-  $('#speech').textContent=(vendor?'Отборные напитки обходятся на 1 сер. дороже.':'Обычные напитки по цене рынка.')+
-   '\nЦена в зале · Эль '+(1+rate)+' · Сидр '+(3+rate)+' · Квас '+(2+rate)+' сер.'+
-   '\nЗа заказ · +'+quote.points+' к репутации\n\n'+
-   (fame()>=10?'Ларь вмещает 18 порций.':'При 10 очках ларь вместит 18 порций.')+
-   ' Условия действуют со следующей закупки.';
+  panelRows([['Качество',vendor?'Отборное':'Обычное'],['Доплата поставщику',vendor?'1 сер.':'Нет'],
+    'Цены за кружку',...drinks.map(d=>[d.name,(d.price+rate)+' сер.']),['Репутация за заказ','+'+quote.points,'profit']],
+    (fame()>=10?'Ларь вмещает 18 порций.':'При 10 очках ларь вместит 18 порций.')+' Новые условия действуют со следующей закупки.');
  }
  vendorButton.onclick=()=>{vendor=1-vendor;preview()};
  rateButton.onclick=()=>{rate=1-rate;preview()};

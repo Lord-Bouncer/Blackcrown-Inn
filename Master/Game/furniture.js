@@ -6,27 +6,16 @@ const catalog=[
  {name:'Сервировочная тумба',cost:6,crop:[38,750,570,442]},
  {name:"Стол с табуретом · III",cost:12,crop:[685,695,510,490]}
 ];
-const anchors=[];
-for(let u=192;u<=224;u+=32)anchors.push([u,416]);
-for(let v=480;v<=640;v+=32)anchors.push([432,v]);
 let furniture=[],plan=null;
 function furnishingCost(items){
  return items.reduce((sum,p)=>sum+catalog[p.id].cost,0);
 }
-function blockedBy(p,u,v){
- if(p.id===3)return p.u!==null&&u>=338&&u<=480&&v>=510&&v<=562;
- return p.u!==null&&Math.abs(u-p.u)<47&&v>=p.v-36&&v<=p.v+10;
-}
-function cells(id){return id===3?[[432,544]]:anchors}
-function allowed(items,u,v,id){
- return cells(id).some(([a,b])=>a===u&&b===v)&&
-  items.every(p=>p.u===null||Math.abs(p.u-u)>=96||Math.abs(p.v-v)>=96);
-}
 function validFurniture(d){
  if(!Array.isArray(d.furniture)||d.furniture.length>18||(d.task<5&&d.furniture.length))return false;
- if(d.furniture.filter(p=>p?.id===3).length>1)return false;
- return d.furniture.every((p,i)=>p&&[0,1,2,3].includes(p.id)&&
-  ((p.u===null&&p.v===null)||allowed(d.furniture.slice(0,i),p.u,p.v,p.id)));
+ if(d.furniture.filter(p=>p?.id===3).length>1||typeof d.snapGrid!=='boolean'||!Array.isArray(d.starters)||d.starters.length!==2)return false;
+ const pieces=[...d.starters,...d.furniture];
+ return pieces.every((p,i)=>p&&(i<2?p.id===4+i:[0,1,2,3].includes(p.id))&&[0,1,2,3].includes(p.r)&&
+  (i>=2&&p.u===null&&p.v===null||Number.isInteger(p.u)&&Number.isInteger(p.v)))&&!solve(pieces).error;
 }
 function paintPiece(c,id,u,v,width){
  const crop=catalog[id].crop,h=Math.round(width*crop[3]/crop[2]);
@@ -36,107 +25,177 @@ function shop(owned=false){
  if(!inside||plan)return;
  popup('Кошелёк · '+cash+' сер.',owned?'Моя мебель':'Мебель для зала',
   owned?'Выбери предмет для перестановки.':'Простая обстановка · I\nНажми на предмет, чтобы примерить его в зале.',
-  owned?'В магазин':'Моя мебель · '+furniture.length,()=>shop(!owned));
+  owned?'В магазин':'Моя мебель · '+(furniture.length+2),()=>shop(!owned));
  if(!owned)extraAction('Отделка пола и стен',startSample);
  const list=document.createElement('div');list.className='extra goods';
  $('#ok').before(list);
- const entries=owned?furniture:catalog.map((_,id)=>({id}));
+ const entries=owned?[...furniture,...starters]:catalog.map((_,id)=>({id}));
  entries.forEach((p,i)=>{
-  const item=catalog[p.id],button=document.createElement('button');
+  const item=catalog[p.id]||{name:"Стол "+(p.id-3)+" с табуретом"},button=document.createElement('button');
   const pic=document.createElement('canvas');
-  pic.width=96;pic.height=116;paintPiece(pic.getContext('2d'),p.id,48,112,78);
+  pic.width=96;pic.height=116;if(p.id<4)paintPiece(pic.getContext('2d'),p.id,48,112,78);
+  else pic.getContext('2d').drawImage(roomImages[2],0,32,96,50);
   const title=document.createElement('span');
   title.textContent=item.name;
   const note=document.createElement('small');
   note.textContent=owned?(p.u===null?'На хранении':'В зале · № '+(i+1)):item.cost+' сер.';
   title.append(note);button.append(pic,title);list.append(button);
-  if(p.id===3&&((owned&&p.u!==null&&(tables[2]||sitting&&chair===2))||(!owned&&furniture.some(f=>f.id===3)))){
+  if(p.id>=3&&((owned&&p.u!==null&&(tables[tableNo(p)]||sitting&&chair===tableNo(p)))||(!owned&&furniture.some(f=>f.id===3)))){
    button.disabled=true;note.textContent=owned?'Место занято':'Уже куплен';
   }
-  button.onclick=()=>{dlg.close();previewPiece(p.id,owned?i:-1)};
+  button.onclick=()=>{dlg.close();previewPiece(p.id,owned?(p.id>=4?p.id-4:i+2):-1)};
  });
  if(owned&&!entries.length)$('#speech').textContent='Купленные вещи появятся здесь.';
 }
-function freePlace(u,v){
- return allowed(furniture.filter((_,k)=>k!==plan.index),u,v,plan.id)&&!blockedBy({u,v,id:plan.id},x,y);
+function evaluatePlan(){
+ const items=[...starters,...furniture];
+ items[plan.index<0?items.length:plan.index]=plan;
+ plan.error=solve(items,sitting?null:[x,y]).error;
 }
 function previewPiece(id,index){
- path=[];dest=null;
- const p=furniture[index];
- plan={id,index,u:p?.u??null,v:p?.v??null};
- if(plan.u===null){
-  const found=cells(plan.id).find(([a,b])=>freePlace(a,b));
-  if(found)[plan.u,plan.v]=found;
+ if(id>=3){
+  const n=tableNo({id});
+  if(tables[n]||sitting&&chair===n)return shop(true);
  }
+ path=[];dest=null;
+ const p=[...starters,...furniture][index];
+ const [u,v]=id===3?[416,560]:[416,464];
+ plan={id,index,u:p?.u??u,v:p?.v??v,r:p?.r||0};
+ if(!p||p.u===null){
+  align(plan.u,plan.v-sizeOf(plan)[1]/2);
+  if(plan.error){
+   search:for(let b=288;b<710;b+=32)for(let a=64;a<=448;a+=32){
+    align(a,b);if(!plan.error)break search;
+   }
+  }
+ }else evaluatePlan();
  $('main').classList.add('placing');
  $('#tools').hidden=false;
- $('#storePiece').hidden=index<0||p.u===null;
+ $('#storePiece').hidden=index<2||p.u===null;
  $('#guide').disabled=$('#bio').disabled=$('#clock').disabled=true;
  goal();
 }
 function showPlan(){
  const item=catalog[plan.id],buy=plan.index<0;
- const message=plan.u===null?(plan.id===3?'Освободи место справа':'Нет места · Переставь мебель'):
-  buy&&shift.mode!=='open'?'Покупки доступны в рабочее время':
+ const message=plan.error||(buy&&shift.mode!=='open'?'Покупки во время смены':
   buy&&furniture.length>=18?'Хранилище заполнено':
   buy&&cash<item.cost?'Не хватает '+(item.cost-cash)+' сер.':
-  buy&&cash-item.cost<3&&!stock.length&&!tables.some(g=>waiting(g)||cooked(g))?'Оставь 3 сер. на продукты':'';
- $('#goal').textContent=message||'Коснись метки на полу';
+  buy&&cash-item.cost<3&&!stock.length&&!tables.some(g=>waiting(g)||cooked(g))?'Оставь 3 сер. на продукты':'');
+ const [w,h]=sizeOf(plan);
+ $('#goal').textContent=message||'Коснись пола · '+w/32+' × '+h/32;
  $('#placePiece').disabled=!!message;
  $('#placePiece').textContent=buy?'Купить · '+item.cost+' сер.':'Поставить';
- $('#title').textContent=item.name;
+ $('#title').textContent=item?.name||'Стол '+(plan.id-3);
+ $('#gridSwitch').textContent=snapGrid?'Сетка вкл':'Сетка выкл';
+ $('#gridSwitch').setAttribute('aria-pressed',snapGrid);
 }
 function endPlan(){
  plan=null;
  $('main').classList.remove('placing');
  $('#tools').hidden=true;
  $('#guide').disabled=$('#bio').disabled=$('#clock').disabled=false;
- goal();saveGame();
+ installLayout();goal();saveGame();
 }
 $('#cancelPiece').onclick=endPlan;
 $('#storePiece').onclick=()=>{
- if(!plan||plan.index<0)return;
+ if(!plan||plan.index<2)return;
  if(plan.id===3){
   if(tables[2]||sitting&&chair===2)return;
-  tables.pop();chair=0;
+  tables.pop();if(chair===2)chair=0;
  }
- furniture[plan.index]={id:plan.id,u:null,v:null};endPlan();
+ furniture[plan.index-2]={id:plan.id,u:null,v:null,r:plan.r};endPlan();
 };
 $('#placePiece').onclick=()=>{
  if(!plan)return;
- showPlan();
- if($('#placePiece').disabled||!freePlace(plan.u,plan.v))return;
- const {id,u,v,index}=plan;
- if(index<0){cash-=catalog[id].cost;furniture.push({id,u,v})}
- else furniture[index]={id,u,v};
+ evaluatePlan();showPlan();
+ if($('#placePiece').disabled)return;
+ const {id,u,v,index,r}=plan;
+ if(index<0){cash-=catalog[id].cost;furniture.push({id,u,v,r})}
+ else if(index<2)starters[index]={id,u,v,r};
+ else furniture[index-2]={id,u,v,r};
  if(id===3&&tables.length===2)tables.push(null);
  endPlan();
 };
-function movePlan(a,b){
- const pos=cells(plan.id).find(([u,v])=>Math.abs(a-u)<=16&&Math.abs(b-v+16)<=16&&freePlace(u,v));
- if(!pos){$('#goal').textContent='Выбери свободную метку';return}
- [plan.u,plan.v]=pos;showPlan();
+function align(a,b){
+ const [w,h]=sizeOf(plan);
+ plan.cx=a;plan.cy=b;
+ plan.u=snapGrid?Math.round((a-w/2)/32)*32+w/2:Math.round(a);
+ plan.v=snapGrid?Math.round((b+h/2-16)/32)*32+16:Math.round(b+h/2);
+ evaluatePlan();
 }
-function drawFixture(layers,id,u,v){
- if(id===3){
-  layers.push([552,()=>prop(7,351,513,38)],[554,()=>paintPiece(ctx,3,431,555,78)]);
- }else layers.push([v,()=>paintPiece(ctx,id,u,v,68)]);
+function movePlan(a,b){align(a,b);showPlan()}
+$('#gridSwitch').onclick=()=>{
+ snapGrid=!snapGrid;
+ movePlan(plan.u,plan.v-sizeOf(plan)[1]/2);saveGame();
+};
+$('#rotatePiece').onclick=()=>{
+ const mid=plan.cy??plan.v-sizeOf(plan)[1]/2;
+ plan.r=(plan.r+1)%4;
+ movePlan(plan.cx??plan.u,mid);
+};
+let drag=false;
+function dragTo(e){
+ const rect=map.getBoundingClientRect();
+ movePlan((e.clientX-rect.left)*512/rect.width,(e.clientY-rect.top)*768/rect.height);
+}
+map.addEventListener('pointerdown',e=>{
+ if(!plan||!e.isPrimary)return;
+ drag=true;map.setPointerCapture(e.pointerId);dragTo(e);
+});
+map.addEventListener('pointermove',e=>{if(plan&&drag&&e.isPrimary)dragTo(e)});
+map.addEventListener('lostpointercapture',()=>drag=false);
+const angleCrops=[
+ [[150,32,214,461],[550,32,404,461]],
+ [[39,561,401,413],[596,537,312,435]],
+ [[119,1070,267,403],[513,1070,467,403]]
+];
+function drawFixture(layers,p){
+ const {id,u,v,r}=p;
+ if(id>=3){
+  const {sx,sy,tx,ty,short}=tablePose(p);
+  layers.push([sy+24,()=>prop(7,sx-19,sy-15,38)],[ty+26,()=>{
+   if(short)paintPiece(ctx,3,tx,ty+27,64);
+   else if(r%2){
+    // End-on view: far legs, oak top and near apron retain their vertical orientation.
+    ctx.drawImage(roomImages[2],tx-32,ty-76,64,58);
+    ctx.drawImage(roomImages[2],0,0,roomImages[2].width,roomImages[2].height*.44,tx-32,ty-76,64,98);
+    ctx.drawImage(roomImages[2],0,roomImages[2].height*.44,roomImages[2].width,roomImages[2].height*.56,tx-32,ty+22,64,36);
+   }else prop(2,tx-66,ty-29,132);
+  }]);
+ }else layers.push([v,()=>{
+  if(!r)return paintPiece(ctx,id,u,v,64);
+  ctx.save();ctx.translate(u,v);
+  if(r===3)ctx.scale(-1,1);
+  const w=r%2?32:64,h=[79,86,52][id]+(r%2?19:0);
+  ctx.drawImage(angles,...angleCrops[id][r%2?0:1],-w/2,-h,w,h);ctx.restore();
+ }]);
 }
 function addFurniture(layers){
- furniture.forEach(({id,u,v},i)=>{
-  if(u!==null&&plan?.index!==i)drawFixture(layers,id,u,v);
+ [...starters,...furniture].forEach((p,i)=>{
+  if(p.u!==null&&plan?.index!==i)drawFixture(layers,p);
  });
- if(plan&&plan.u!==null)drawFixture(layers,plan.id,plan.u,plan.v);
 }
 function placeMarkers(){
  ctx.save();
- for(const [u,v] of cells(plan.id)){
-  if(!freePlace(u,v))continue;
-  const selected=plan.u===u&&plan.v===v;
-  ctx.fillStyle=selected?'#fac775':'#8bd2af';
-  ctx.strokeStyle='#121711';ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(u,v-16,selected?9:7,0,Math.PI*2);ctx.fill();ctx.stroke();
-  if(selected){ctx.strokeStyle='#ffda8b';ctx.strokeRect(u-34,v-32,68,33)}
+ const occupied=[...reserved,...[...starters,...furniture].filter((p,i)=>p.u!==null&&plan.index!==i).map(box)];
+ if(snapGrid){
+  ctx.lineWidth=1;
+  for(let j=208;j<716;j+=32)for(let i=0;i<512;i+=32){
+   const cell=[i,i+32,j,j+32];
+   if(!within(cell))continue;
+   const taken=occupied.some(q=>overlap(q,cell));
+   ctx.fillStyle=taken?'#75231e53':'#86e9c216';
+   ctx.fillRect(i,j,32,32);ctx.strokeStyle=taken?'#e5927255':'#e9dfb991';ctx.strokeRect(i,j,32,32);
+  }
  }
+ const [l,r,t,b]=box(plan);
+ const layers=[];
+ if(fitsFloor(plan))drawFixture(layers,plan);
+ ctx.globalAlpha=plan.error?.5:.92;
+ layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw());
+ ctx.globalAlpha=1;
+ ctx.fillStyle=plan.error?'#ff3e4355':'#4bffa550';
+ ctx.strokeStyle=plan.error?'#ff6960':'#72ffc1';ctx.lineWidth=2;
+ ctx.fillRect(l,t,r-l,b-t);ctx.strokeRect(l,t,r-l,b-t);
  ctx.restore();
 }

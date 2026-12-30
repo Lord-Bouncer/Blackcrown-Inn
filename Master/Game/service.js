@@ -27,9 +27,15 @@ function accounts(d){
  return {income,expenses:expenses+furnishingCost(d.furniture)};
 }
 function gameData(){
- return {version:4,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:5,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
+ const d=beforeLayout(data);
+ if(d?.version!==4||!Array.isArray(d.furniture))return d;
+ const pieces=d.furniture.map(p=>p&&({...p,r:0,...(p.id===3&&p.u!==null?{u:408,v:560}:{})}));
+ return {...d,version:5,starters:originalTables(),snapGrid:true,furniture:pieces};
+}
+function beforeLayout(data){
  const d=legacySave(data);
  if(d?.version===4&&d.decor===undefined)return {...d,decor:[0,0]};
  if(d?.version!==3)return d;
@@ -52,7 +58,7 @@ function legacySave(d){
 function valid(data){
  const d=upgrade(data);
  const item=i=>Number.isInteger(i)&&i>=0&&i<36;
- if(!d||d.version!==4||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
+ if(!d||d.version!==5||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
   !Number.isSafeInteger(d.cash)||d.cash<0||!Number.isSafeInteger(d.served)||d.served<0||d.served>1e9||
   !Array.isArray(d.sales)||d.sales.length!==36||d.sales.some(n=>!Number.isInteger(n)||n<0)||
   d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>18||!d.stock.every(item)||
@@ -85,7 +91,8 @@ function restore(){
   if(!data)return;
   if(!valid(data))throw Error();
   const d=upgrade(data);
-  ({decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  ({snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  installLayout();
   setLevel(task===5?1:0);
   if(d.inside)changeScene(true);
   if(Number.isFinite(d.x)&&Number.isFinite(d.y)&&walk(d.x,d.y)){
@@ -151,7 +158,9 @@ function market(choice=0,count=1){
   label.textContent=title;box.append(label,row);
   options.forEach((name,i)=>{
    const button=document.createElement('button');
-   button.textContent=name;button.onclick=()=>{write(i);refresh()};
+   button.textContent=name;
+   if(title!=='Порции')button.prepend(plate(i+(title==='Блюдо'?0:3)));
+   button.onclick=()=>{write(i);refresh()};
    row.append(button);
   });
   return ()=>[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(i===read())));
@@ -199,7 +208,9 @@ function cook(){
   const {food,drink}=menu(g.item);
   $('#category').textContent='Стол '+(tables.indexOf(g)+1)+' · '+names[g.kind];
   $('#heading').textContent=food.name;
-  $('#speech').textContent=food.stock+' отложены.\n'+food.name+' · '+food.price+' сер.\n'+drink.name+' · '+drink.price+' сер.';
+  illustration(1);
+  panelRows([[food.name,food.price+' сер.'],[drink.name,drink.price+' сер.'],['За заказ',(food.price+drink.price)+' сер.','profit']],food.stock+' отложены. Напиток подаст Бром.');
+  plateLine(g.item);
  }
  popup('Кухня','','','Приготовить',()=>{
   if(!waiting(g)||!tables.includes(g)||tables.some(cooked))return;
@@ -240,7 +251,7 @@ function serve(i=0){
 }
 function openLedger(){
  const {income,expenses}=accounts(gameData());
- const report=task<2?'Ключ от таверны дяди':('От матери +'+prices.inheritance+' сер.'+(task>=3?'\nРемонт −'+prices.repair+' сер.':''));
+
  const lines=tables.map((g,i)=>{
   const label='Стол '+(i+1)+' · ';
   if(!g)return label+(sitting&&chair===i?'Хозяин':'Свободен');
@@ -258,10 +269,18 @@ function openLedger(){
   const n=stock.filter(i=>menu(i).drink.icon===d.icon).length;
   if(n)stores.push(d.name+' × '+n);
  }
- popup('Кошелёк · '+cash+' сер.','Книга хозяина',report+(task===5?
-  '\n'+standing()+' · Ларь '+capacity()+'\n\n'+lines.join('\n')+'\nСвободных порций — '+stock.length+'\n'+stores.join('\n')+
-  '\nЗаказов оплачено — '+served+'\nВыручка +'+income+' сер.\nЗакупки −'+expenses+' сер.'+(furniture.length?'\nИз них мебель · '+furnishingCost(furniture)+' сер.':''):'')+
-  '\n\n'+(saved?'Прогресс сохраняется в этом браузере.':'Сохранение недоступно.'),'Закрыть');
+ popup('Кошелёк · '+cash+' сер.','Книга хозяина','','Закрыть');
+ const rows=task<2?['Ключ от таверны дяди']:[['От матери','+10 сер.','profit']];
+ if(task>=3)rows.push(['Ремонт','−5 сер.','expense']);
+ if(task===5){
+  rows.push(['Выручка','+'+income+' сер.','profit'],['Закупки','−'+expenses+' сер.','expense']);
+  if(furniture.length)rows.push(['Из них мебель',furnishingCost(furniture)+' сер.']);
+  rows.push(['Оплачено заказов',served],['Репутация',standing()],'Первый зал');
+  lines.forEach(line=>{const [key,...rest]=line.split(' · ');rows.push([key,rest.join(' · ')])});
+  rows.push(['Запас порций',stock.length+' / '+capacity()]);
+  stores.forEach(line=>rows.push(line.split(' × ')));
+ }
+ panelRows(rows,saved?'Сохранено в этом браузере':'Автосохранение недоступно');
 }
 $('#ledger').onclick=()=>{openLedger();if(inside&&served)extraAction('Мебель для зала',()=>shop());if(task===5)extraAction('Отчёт за день',shiftPanel)};
 $('#guide').onclick=()=>{
@@ -329,13 +348,13 @@ icons.kvass=['...gggg...','...kaak...','..kaaaak..','.kaabbabk.','.ksbbbbbk.','.
 function drawOrder(){
  tables.forEach((g,i)=>{
   if(!g||leaving(g))return;
-  const {food,drink}=menu(g.item),dy=seatOffsets[i][1],dx=seatOffsets[i][0];
+  const {food,drink}=menu(g.item),{tx,ty,sx,sy,r}=layout.points[i];
   if(cooked(g))icon(food.icon,x+20,y-38,2);
   if(entering(g))return;
-  if(Date.now()>=g.arrivedAt+pour||paid(g))icon(drink.icon,194+dx,467+dy,2);
-  if(paid(g))icon(food.icon,164+dx,469+dy,2);
+  if(Date.now()>=g.arrivedAt+pour||paid(g))icon(drink.icon,tx+12,ty-(i===2?24:29),2);
+  if(paid(g))icon(food.icon,tx-12,ty-(i===2?23:27),2);
   else{
-   ctx.save();ctx.translate(121+dx,407+dy);
+   ctx.save();ctx.translate(sx,sy-89);
    ctx.fillStyle='#11191bf5';ctx.strokeStyle=cooked(g)?'#ffcd68':'#b99058';ctx.lineWidth=2;
    ctx.beginPath();ctx.roundRect(-38,-21,76,42,9);ctx.fill();ctx.stroke();
    ctx.fillStyle='#ffdc96';ctx.font='bold 20px Georgia';ctx.fillText(String(i+1),-29,7);
