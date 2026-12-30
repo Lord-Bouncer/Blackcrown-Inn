@@ -1,28 +1,60 @@
 <!doctype html><html lang="ru"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Blackcrown Inn · У ворот</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:radial-gradient(ellipse,#243135,#090e12 72%);color:#f3e5c7;display:grid;place-items:center;min-height:100vh;min-height:100dvh;font:15px Georgia,serif;user-select:none}main{width:min(100%,max(300px,calc((100dvh - 161px)*.66667)),560px);background:#10181a;box-shadow:0 12px 70px #000b;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}header,footer,nav{display:flex;align-items:center;justify-content:space-between}header{padding:9px 13px;background:linear-gradient(#202c30,#121a1c);border-bottom:1px solid #aa8956}button{background:#1b2528;color:#eed7ad;border:1px solid #625641;border-radius:6px;min-height:42px;font:inherit;cursor:pointer;touch-action:manipulation}header button{width:43px;display:grid;place-items:center}header div{text-align:center}small{font:600 10px system-ui;color:#c5a677;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(16px,4.7vw,21px);margin:2px;font-weight:normal}section{position:relative}canvas{display:block;width:100%;touch-action:none;cursor:pointer;filter:saturate(.75) contrast(1.05)}#goal{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#091011dd;padding:8px 13px;border:1px solid #957a51;border-radius:20px;font:13px system-ui;pointer-events:none;color:#f8eaca}footer{padding:8px 12px 4px;font-size:12px;color:#bdc6c3}nav{gap:4px;padding:4px 8px 10px}nav button{flex:1;font-size:17px}button.on,#ok{background:#c9a56d;color:#18160e;border-color:#ffe0a2;box-shadow:inset 0 0 0 2px #8b693c}dialog{background:linear-gradient(150deg,#263234,#10181b);color:#f2e7d0;border:1px solid #ba965e;border-radius:11px;width:min(92vw,390px);padding:21px;box-shadow:0 20px 70px black}dialog::backdrop{background:#04090999}h2{font-weight:normal;margin:7px 0;color:#ffdead}p{line-height:1.55;font:16px/1.5 Georgia;white-space:pre-line}dialog button{width:100%;margin-top:7px}#portrait{float:right;width:82px;height:90px}svg{width:23px;stroke:currentColor;fill:none;stroke-width:1.6}#load{position:absolute;inset:30% 0 auto;text-align:center}button:active{transform:translateY(1px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:radial-gradient(ellipse,#243135,#090e12 72%);color:#f3e5c7;display:grid;place-items:center;min-height:100vh;min-height:100dvh;font:15px Georgia,serif;user-select:none}main{width:min(100%,max(300px,calc((100dvh - 161px)*.66667)),560px);background:#10181a;box-shadow:0 12px 70px #000b;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}header,footer{display:flex;align-items:center;justify-content:space-between}header{padding:9px 13px;background:linear-gradient(#202c30,#121a1c);border-bottom:1px solid #aa8956}button{background:#1b2528;color:#eed7ad;border:1px solid #625641;border-radius:6px;min-height:42px;font:inherit;cursor:pointer;touch-action:manipulation}header button{width:43px;display:grid;place-items:center}header div{text-align:center}small{font:600 10px system-ui;color:#c5a677;letter-spacing:2px;text-transform:uppercase}h1{font-size:clamp(16px,4.7vw,21px);margin:2px;font-weight:normal}section{position:relative}canvas{display:block;width:100%;touch-action:none;cursor:pointer;filter:saturate(.75) contrast(1.05)}#goal{position:absolute;top:10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#091011dd;padding:8px 13px;border:1px solid #957a51;border-radius:20px;font:13px system-ui;pointer-events:none;color:#f8eaca}footer{padding:8px 12px 4px;font-size:12px;color:#bdc6c3}#ok{background:#c9a56d;color:#18160e;border-color:#ffe0a2;box-shadow:inset 0 0 0 2px #8b693c}dialog{background:linear-gradient(150deg,#263234,#10181b);color:#f2e7d0;border:1px solid #ba965e;border-radius:11px;width:min(92vw,390px);padding:21px;box-shadow:0 20px 70px black}dialog::backdrop{background:#04090999}h2{font-weight:normal;margin:7px 0;color:#ffdead}p{line-height:1.55;font:16px/1.5 Georgia;white-space:pre-line}dialog button{width:100%;margin-top:7px}#portrait{float:right;width:82px;height:90px}svg{width:23px;stroke:currentColor;fill:none;stroke-width:1.6}#load{position:absolute;inset:30% 0 auto;text-align:center}button:active{transform:translateY(1px)}
+#map{filter:none;image-rendering:pixelated}
+main{width:min(100%,max(248px,calc((100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .66666)),560px)}
+footer{gap:6px;padding:8px;font-size:14px;min-height:60px;border-top:1px solid #6f5636}
+footer button{padding:0 10px;flex:1}
+#ledger{display:flex;gap:6px;align-items:center;justify-content:center;color:#ffdda0;font-variant-numeric:tabular-nums}
+#ledger:before{content:'';border-radius:50%;width:13px;height:13px;background:#a5b1b8;border:2px solid #e8e4d7;box-shadow:inset 0 0 0 2px #626775}
+#status{flex:2;text-align:center;letter-spacing:1px;font:12px system-ui;color:#e3cda9}
+#seat{color:#ffda91;border-color:#a98851}
+#warning{background:#562d1f;color:#fff4da;text-align:center;padding:5px}
+#reset{color:#f4bca3}
+@media(max-width:350px),(max-height:680px){footer{font-size:12px;padding:5px;gap:3px}footer button{padding:0 4px}#goal{font-size:12px;padding:7px}h1{font-size:14px}header{padding:7px}}
 </style>
 <main><header><button id="bio" aria-label="Герой"><canvas width="96" height="96" id="avatar"></canvas></button><div><small>♛ Blackcrown Inn</small><h1 id="title"></h1></div><button id="guide" aria-label="Подсказки"><svg viewBox="0 0 24 24"><path d="M12 3 19 10 12 21 5 10Z M12 7v6m0 2v2"/></svg></button></header>
 <section><canvas id="map" width="1024" height="1536"></canvas><div id="goal"></div><div id="load">Открываем ворота…</div></section>
-<footer><small>Уровень таверны</small><span id="status">Двор · Пролог</span></footer><nav></nav></main>
-<dialog id="dialog"><canvas id="portrait" width="164" height="180"></canvas><small id="category"></small><h2 id="heading"></h2><p id="speech"></p><button id="ok"></button><button id="back">Назад во двор</button></dialog>
+<div id="warning" hidden>Браузер не сохранил прогресс</div>
+<footer><button id="ledger" aria-label="Книга хозяина"></button><span id="status"></span>
+<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer></main>
+<dialog id="dialog"><canvas id="portrait" width="164" height="180"></canvas><small id="category"></small><h2 id="heading"></h2><p id="speech"></p><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 const $=s=>document.querySelector(s), map=$('#map'),ctx=map.getContext('2d'),dlg=$('#dialog');
-const titles=['Заброшенная таверна','Скромная таверна','Уютная таверна','Популярный трактир','Процветающий трактир','Роскошная таверна','Знаменитая таверна','Легендарная таверна'];
-const roman='I II III IV V VI VII VIII'.split(' ');
-const media=['yard1.png','yard2.png','duo.png'].map(src=>{let i=new Image;i.src=src;return i});
+const titles=['Заброшенная таверна','Скромная таверна'];
+function loadImage(src){const image=new Image();image.src=src;return image}
+const actors=loadImage('duo.png');
+const yards=['../Art/yard-I-v3.png','../Art/yard-II.png'].map(loadImage);
 let level=0,x=256,y=688,face=1,path=[],dest=null,step=0,task=0,hints=true,ready=false;
 const spots=[['Бром',183,462,218,510,45,46],['Почта',375,555,342,570,29,39],['Объявления',112,540,166,548,42,55],['Колодец',445,499,401,568,47,63],['Дверь',282,415,282,484,37,62]];
-const tasks=[0,1,2,3,4],messages=['Поговори с Бромом у двери','Забери письмо из ящика','Прочти объявление плотника','Набери воды в колодце','Вернись к двери таверны','Первый огонь зажжён'];
-function goal(){ $('#goal').textContent=messages[task];$('#status').textContent='Пролог · '+task+' / 5'}
-function setLevel(i){level=i;path=[];dest=null;spots[4][1]=spots[4][3]=i==7?270:282;$('#title').textContent=titles[i];document.querySelectorAll('nav button').forEach((b,j)=>b.className=i===j?'on':'');goal()}
-titles.forEach((v,i)=>{let b=document.createElement('button');b.textContent=roman[i];b.ariaLabel=v;b.onclick=()=>setLevel(i);$('nav').append(b)});setLevel(0)
+const tasks=[0,1,2,3,4],messages=['Поговори с Бромом у двери','Забери письмо из ящика','Прочти объявление плотника','Набери воды в колодце','Вернись к двери таверны','Войди в зал через дверь'];
+const bromHeight=72;
+</script>
+<script src="hall.js"></script>
+<script src="service.js"></script>
+<script>
+
+function goal(){
+ $('#ledger').textContent=cash+' сер.';
+ $('#seat').hidden=$('#leave').hidden=!inside;
+ $('#seat').textContent=order!=='empty'?'Гость':sitting?'Встать':'Сесть';
+ $('#goal').textContent=inside?serviceGoal():messages[task];
+ $('#status').hidden=inside;
+ $('#status').textContent=task<5?'Первый огонь · '+task+' / 5':'Таверна · II';
+}
+function setLevel(i){
+ level=i;path=[];dest=null;
+ $('#title').textContent=titles[i];
+ goal();
+}
 function actor(c,col,row,X,Y,h){
  const [sx,sy,sw,sh]=row===3?[[40,960,236,284],[338,956,268,288],[640,944,289,296],[938,944,304,296]][col]:[[170,473,779,1100][col]-110,[22,335,650][row],220,266];
  const w=h*sw/sh;
- c.drawImage(media[2],sx,sy,sw,sh,X-w/2,Y-h,w,h)
+ c.drawImage(actors,sx,sy,sw,sh,X-w/2,Y-h,w,h)
 }
 function popup(kind,title,body,label,action,portrait=-1){
+ $('#reset').hidden=true;$('#files').hidden=true;
+ $('#back').textContent=inside?'Назад в зал':'Назад во двор';
  $('#category').textContent=kind;$('#heading').textContent=title;$('#speech').textContent=body;
  let p=$('#portrait'),c=p.getContext('2d');p.style.display=portrait>=0?'block':'none';c.clearRect(0,0,164,180);
  if(portrait>=0)actor(c,portrait?3:2,3,82,177,154);
@@ -30,20 +62,24 @@ function popup(kind,title,body,label,action,portrait=-1){
 }
 $('#back').onclick=()=>dlg.close();
 $('#bio').onclick=()=>popup('Хозяин таверны','Наследник','21 год. После смерти матери ты получил ключ от таверны пропавшего дяди. Бром, его бывший бармен, узнал тебя у ворот.','Вернуться',null,0)
-$('#guide').onclick=()=>popup('Управление','У ворот','Коснись земли, чтобы идти. Нажми на Брома, почту, доску, колодец или дверь — герой сам подойдёт. Золотой ромб показывает следующую цель.\n\nКнопки I–VIII меняют вид таверны. Ход задания сохранится до перезагрузки.',hints?'Скрыть метки':'Показать метки',()=>hints=!hints)
 function interact(i){
+ if(i===4&&task===5)return changeScene(true);
  let active=tasks[task]===i;
  let t=['Бром','Письмо матери','Плотник Рудд','Старый колодец','Первый огонь'][i],body=[
  '— Закрыто, парень. Уже давно.\n\n— У меня ключ от дяди.\n\nГном поднимает фонарь.\n— Глаза-то как у матери… Загляни в ящик. Она просила отдать письмо в твои руки.',
- '«Милый мой, этих денег хватит, чтобы снова открыть зал. На доске у ворот найдёшь объявление Рудда. Он помнит, как строили этот дом».',
+ '«Милый мой, оставляю тебе десять серебряных. Их хватит, чтобы снова открыть зал. На доске у ворот найдёшь объявление Рудда. Он помнит, как строили этот дом».',
  '«Сниму доски с окон и залатаю крышу за пять серебряных. К моему приходу наберите ведро воды. Рудд».\n\nВнизу Бром приписал углём — «За него ручаюсь».',
  'Цепь скрипит, но держит. Ты вытаскиваешь ведро холодной воды. Теперь можно отмыть зал и открыть двери.',
  'Рудд снимает доски с окон. Бром подкладывает щепу в очаг.\n\n— Ну что, хозяин, зажжём первый огонь?'][i];
- if(!active)body=['— Давно я не видел здесь столько движения.','В ящике пахнет старой бумагой.','На доске висит объявление плотника Рудда.','В глубине мерцает вода.',level?'Через открытую дверь тянет дымком. В этой пробной версии доступен двор.':'Замок заржавел. Сначала подготовь зал к открытию.'][i]+'\n\n'+messages[task];
- popup(active?'Первый огонь · '+(task+1)+'/5':'Двор таверны',active?t:spots[i][0],body,active?['Заглянуть в ящик','Забрать письмо','Нанять плотника','Набрать воды','Зажечь огонь'][task]:'Во двор',active?()=>{task++;goal();if(task===5){setLevel(1);popup('Пролог завершён','Скромная таверна','В окнах горит свет. Бром отворил дверь первым гостям.\n\nСравни восемь уровней таверны кнопками внизу.')}}:null,i===0?1:-1)
+ if(!active)body=['— Давно я не видел здесь столько движения.','В ящике пахнет старой бумагой.','На доске висит объявление плотника Рудда.','В глубине мерцает вода.','Сначала подготовь зал к открытию.'][i]+'\n\n'+messages[task];
+ popup(active?'Первый огонь · '+(task+1)+'/5':'Двор таверны',active?t:spots[i][0],body,active?['Заглянуть в ящик','Забрать письмо','Нанять за 5 сер.','Набрать воды','Зажечь огонь'][task]:'Во двор',active?()=>{if(task!==i)return;
+ if(i===1)cash+=prices.inheritance;
+ if(i===2)cash-=prices.repair;
+ task++;goal();saveGame();if(task===5){setLevel(1);popup('Пролог завершён','Скромная таверна','В окнах горит свет. Бром уже занял место за стойкой.','Войти в зал',()=>changeScene(true))}}:null,i===0?1:-1)
 }
 // Coordinates in a 512 × 768 yard. Footprint collisions, not sprite rectangles.
 function walk(a,b){
+ if(inside)return hallWalk(a,b);
  if(b>=688)return b<=742&&a>=105&&a<=395;
  if(b>=602)return a>=236&&a<=276;
  if(b<481||a<52||a>486)return false;
@@ -60,26 +96,44 @@ function route(tx,ty){
 }
 map.onclick=e=>{
  if(!ready)return;const r=map.getBoundingClientRect(),a=(e.clientX-r.left)*512/r.width,b=(e.clientY-r.top)*768/r.height;
- let i=spots.findIndex(([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h);
+ const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
+ if(inside)return goHall(hallTarget(a,b,hit),a,b);
+ let i=spots.findIndex((spot,id)=>(id!==0||task<5)&&(hit(spot)||(hints&&Math.hypot(a-spot[1],b-spot[2]+spot[6]+6)<24)));
  if(b<447&&i<0){$('#goal').textContent='Для прогулки открыт передний двор';setTimeout(goal,1700);return}
  let [u,v]=i>=0?spots[i].slice(3,5):[a,b];path=route(u,v);dest={u,v,i}
 }
 let last=0;
 function frame(now){
+ updateService();
  let dt=Math.min(.05,(now-last)/1000);last=now;
  if(!dlg.open&&dest){
  let budget=dt*155;
  while(budget>0&&path.length){let [a,b]=path[0],dx=a-x,dy=b-y,d=Math.hypot(dx,dy);face=Math.abs(dx)>Math.abs(dy)?dx<0?2:3:dy<0?1:0;
  if(d<=budget){x=a;y=b;path.shift()}else{x+=dx*budget/d;y+=dy*budget/d}budget-=d}
- step+=dt;if(!path.length){let i=dest.i;dest=null;if(i>=0){face=[2,3,2,1,1][i];interact(i)}}}
+ step+=dt;if(!path.length){let i=dest.i;dest=null;if(i>=0){if(inside)hallAction(i);else{face=[2,3,2,1,1][i];interact(i)}}saveGame()}}
  ctx.setTransform(2,0,0,2,0,0);
- ctx.drawImage(media[level>>2],(level%2)*512+2,(level>>1&1)*768+2,508,764,0,0,512,768);
- if(path.length){ctx.fillStyle='#ffe0a5';path.forEach(([a,b],k)=>{if(k%4===0)ctx.fillRect(a-1,b-1,2.7,2.7)})}
- ctx.fillStyle='#0c0b0999';ctx.beginPath();ctx.ellipse(x,y-2,17,5,0,0,7);ctx.fill();
- actor(ctx,Math.hypot(x-182,y-491)<85?1:0,3,182,491,54);
- actor(ctx,face,path.length?[1,0,2,0][Math.floor(step*9)%4]:0,x,y,78)
- if(hints)spots.forEach(([,a,b,,,w,h],i)=>{let hot=tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
+ if(inside)drawHall(now);else drawYard(now);
  requestAnimationFrame(frame)
 }
-Promise.all(media.map(i=>i.decode())).then(()=>{ready=true;$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(media[2],660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+function drawYard(now){
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(yards[level],0,0,512,768);
+ ctx.imageSmoothingEnabled=true;
+ drawPath();
+ if(task<5)actor(ctx,Math.hypot(x-182,y-491)<85?1:0,3,182,491,bromHeight);
+ drawHero();
+ drawMarkers(now);
+}
+function drawPath(){
+ if(path.length){ctx.fillStyle='#ffe0a5';path.forEach(([a,b],k)=>{if(k%4===0)ctx.fillRect(a-1,b-1,2.7,2.7)})}
+}
+function drawHero(){
+ ctx.fillStyle='#0c0b0999';ctx.beginPath();ctx.ellipse(x,y-2,17,5,0,0,7);ctx.fill();
+ actor(ctx,face,path.length?[1,0,2,0][Math.floor(step*9)%4]:0,x,y,78)
+}
+function drawMarkers(now){
+ if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
+}
+setLevel(0);restore();goal();
+Promise.all([actors,...yards,guest,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

@@ -1,6 +1,24 @@
-from pathlib import Path
+"""Build the standalone demo. Prefer WebP on machines with ImageMagick."""
 import base64
-s=Path('game.html').read_text()
-for f in ['yard1.png','yard2.png','duo.png']:
- s=s.replace(f,'data:image/png;base64,'+base64.b64encode(Path(f).read_bytes()).decode())
-Path('public/index.html').write_text(s)
+from pathlib import Path
+import shutil
+import subprocess
+
+source = Path('game.html').read_text()
+for script in ('hall.js', 'service.js'):
+    source = source.replace(f'<script src="{script}"></script>', '<script>' + Path(script).read_text() + '</script>')
+levels = ['I-v3','II']
+hall = [f'../Art/Hall/{name}.png' for name in ['H01', 'hero-seat', 'guest'] + [f'A0{i}' for i in range(1,8)]]
+for asset in ['duo.png'] + hall + [f'../Art/yard-{level}.png' for level in levels]:
+    assert source.count(asset) == 1, asset
+    kind = 'png'
+    data = Path(asset).read_bytes()
+    if asset != 'duo.png' and shutil.which('convert'):
+        kind = 'webp'
+        data = subprocess.check_output(['convert', asset, '-quality', '96', 'webp:-'])
+    source = source.replace(asset, f'data:image/{kind};base64,' + base64.b64encode(data).decode())
+Path('public').mkdir(exist_ok=True)
+Path('public/index.html').write_text(source)
+
+# Pages serves the root of main. Keep the offline copy byte-identical.
+Path('../../index.html').write_text(source)

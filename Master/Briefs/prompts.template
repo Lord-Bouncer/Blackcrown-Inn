@@ -1,0 +1,49 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blackcrown Inn • Мастерская</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px 16px 48px;max-width:660px;color:#f2e7d0;background:#101917;font:16px/1.5 system-ui}header{color:#d8b27b;letter-spacing:3px;font-size:12px}h1{font:29px Georgia;margin:12px 0}label,p{display:block;color:#c0cfc6;font-size:14px}select,button,textarea{width:100%;padding:12px;font:inherit;color:inherit;background:#1a2826;border:1px solid #536560;border-radius:8px;margin:6px 0 14px}button{background:#e8c183;color:#271c0c;font-weight:bold}textarea{height:42vh;font-size:16px;line-height:1.55}small{display:block;color:#ecc483}a{color:#ecc483}nav{display:flex;flex-wrap:wrap;gap:14px;font-size:14px}summary{cursor:pointer}pre{white-space:pre-wrap;font:16px/1.6 system-ui}
+</style>
+<header>♛ BLACKCROWN INN</header><h1>Мастерская таверны</h1>
+<p>Начни с пустого зала H01. Для мебели приложи выбранный зал и фасад II. На каждый запрос нужен один рисунок.</p>
+<label>Что рисуем<select id="model"></select></label>
+<label id="finish">Отделка<select id="tier"></select></label>
+<small id="hint"></small>
+<button id="copy">Скопировать запрос</button>
+<textarea id="prompt" readonly aria-label="Готовый запрос"></textarea>
+<details><summary>ТЗ 01 · Зал, персонажи и заказ</summary><pre id="one"></pre></details>
+<details><summary>ТЗ 02 · Мебель и каталог</summary><pre id="two"></pre></details>
+<script>
+const $=id=>document.getElementById(id);
+const [a,b]=DATA_HERE;
+$('one').textContent=a;$('two').textContent=b;
+const options=[], tiers=b.split('\n').filter(l=>/^T[1-4] •/.test(l));
+const add=(label,content,hint,quality=false)=>{options.push({content,hint,quality});$('model').add(new Option(label))};
+const quote=(s,n)=>s.split('«')[n].split('»')[0];
+const section=id=>a.split('\n'+id+'   /')[1];
+for(const [id,name,ref] of [['H01','Пустой зал','yard-II.png и duo.png'],['R01','Бром за стойкой','duo.png и H01'],['R02','Бром с кружкой','Бром R01'],['G01','Первый гость','duo.png и H01'],['G02','Гость сидит','гость G01 и табурет A07'],['G03','Ходьба гостя','гость G01']])
+add((id.startsWith('R')?'Персонаж ':'')+id+' · '+name,quote(section(id),1),'Образцы — '+ref);
+for(const line of a.split('\n').filter(x=>/^P0\d —/.test(x))){
+ const [id,label]=line.split(' — ');
+ add(id+' · '+label,quote(section('P01–P07'),1).replace('[ПРЕДМЕТ].',label),'Образец — '+(id==='P06'?'миска P03':'стиль зала H01'));
+}
+for(const t of tiers)$('tier').add(new Option(t.split('.')[0]));
+const base=quote(b,1);
+for(const row of b.split('\n').filter(x=>/^[A-Z]\d\dM? •/.test(x))){
+ const [id,name,size,dir,details]=row.split(' • ');
+ const kind=id==='E04'?'Размер под потолком':dir==='С'?'Размер на стене':'Основание на полу';
+ const unit=['E13','E01','E02','D09'].includes(id)?'Настольная вещь, малая доля столешницы.':kind+' '+size+' клеток, одна клетка 32 игровых пикселя.';
+ add('Мебель '+id+' · '+name,base+'\n\n'+name+'. '+details+' '+unit+' Рост хозяина 78 игровых пикселей, Брома 72. Сиденье около 22, обеденная столешница 38, барная стойка 45 над полом. Без сетки. Покажи только основной вид спереди в первом указанном состоянии, без дополнительных слоёв и вариантов.',id+' · '+({Ф:'фронт',С:'настенный',К:'один вид',Д:'сначала поперёк',Ч:'сначала лицом к игроку'})[dir],id[0]!=='U');
+}
+function refresh(){
+ const o=options[$('model').selectedIndex];
+ $('finish').hidden=!o.quality;$('finish').style.display=o.quality?'block':'none';
+ $('hint').textContent=o.hint;
+ $('prompt').value=o.content+(o.quality?'\n\n'+tiers[$('tier').selectedIndex].slice(5):'');
+ $('prompt').scrollTop=0;$('copy').textContent='Скопировать запрос';
+}
+$('model').onchange=$('tier').onchange=refresh;refresh();
+$('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('prompt').value);$('copy').textContent='Запрос скопирован'}
+ catch{$('prompt').focus();$('prompt').select();$('copy').textContent='Текст выделен · выбери «Копировать»'}
+};
+</script></html>
