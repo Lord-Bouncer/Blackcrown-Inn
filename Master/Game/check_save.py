@@ -9,7 +9,7 @@ with sync_playwright() as pw:
  p.set_default_timeout(12000)
  p.goto(os.environ.get('GAME_URL','http://127.0.0.1:3000/'),timeout=60000)
  p.wait_for_function('ready')
- p.evaluate("task=5;setLevel(1);cash=8;served=1;changeScene(true)")
+ p.evaluate("task=5;setLevel(1);cash=8;served=1;sales[0]=1;changeScene(true)")
  p.locator('#guide').tap()
  p.screenshot(path='/tmp/settings.png')
  with p.expect_download() as dl:

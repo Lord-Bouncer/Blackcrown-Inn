@@ -10,12 +10,14 @@ const hallSpots=[
  ['Бром',150,262,152,348,90,64],
  ['Очаг',312,190,312,268,60,65],
  ['Ларь',427,336,424,388,54,34],
- ['Стол',207,495,212,552,65,35],
- ['Лестница',420,151,420,236,42,71]
+ ['Стол',207,495,304,496,65,35],
+ ['Лестница',420,151,420,236,42,71],
+ ['Табурет II',119,660,120,692,26,34],
+ ['Стол II',207,651,304,652,65,35]
 ];
 const solids=[
  [54,248,260,329], [110,187,209,276], [240,382,190,249],
- [362,485,321,371], [87,284,481,531]
+ [362,485,321,371], [87,284,481,531], [87,284,637,687]
 ];
 function hallWalk(a,b){
  return a>=46&&a<=466&&b>=222&&b<=716&&!solids.some(([l,r,t,d])=>a>=l&&a<=r&&b>=t&&b<=d);
@@ -31,40 +33,46 @@ function changeScene(toHall){
  $('#back').textContent=inside?'Назад в зал':'Назад во двор';
  goal();saveGame();
 }
-function sit(value){
+function sit(value,index=0){
+ chair=index;
  sitting=value;
  seatTime=performance.now();face=3;
  goal();saveGame();
 }
 function goHall(i,a,b){
  if(sitting){
+  const previous=chair;
   sit(false);
-  if(i===0)return;
+  if(i===(previous?7:0))return;
  }
- if(i===0&&order!=='empty')i=5;
+ if(i===0&&tables[0])i=5;
+ if(i===7&&tables[1])i=8;
  const [u,v]=i>=0?hallSpots[i].slice(3,5):[a,b];
  path=route(u,v);
  dest={i,u,v};
 }
 function hallAction(i){
  face=1;
- if((i===0||i===5)&&order!=='empty')return serve();
- if(i===0)return sit(true);
+ if([0,5,7,8].includes(i)){
+  const k=Number(i>=7);
+  if(i===5||i===8||tables[k])return serve(k);
+  return sit(true,k);
+ }
  if(i===3)return cook();
  if(i===4)return supplies();
  if(i===1)return changeScene(false);
  const lines={
   2:served?'— А помнишь, как тут гулял сквозняк? Выбирай напитки в ларе. Я налью каждому, как только сядет.':'— За напитки отвечаю я. Купи овощи и эль в ларе у правой стены. Я впущу гостя, как только всё будет готово.',
-  5:'Для гостя есть свободное место. Загляни в ларь у правой стены.',
   6:'Ступени прогнили. Сначала придётся починить верхний этаж.'
  };
  popup('Первый зал',hallSpots[i][0],lines[i],'Вернуться',null,i===2?1:-1);
 }
-$('#seat').onclick=()=>goHall(0);
+$('#seat').onclick=()=>sitting?sit(false):goHall(targetTable()?7:0);
 $('#leave').onclick=()=>goHall(1);
 function marks(){
  const points=[[2,150,196],[3,312,105],[4,426,300],[1,364,741]];
- if(!sitting&&order==='empty')points.push([0,119,465]);
+ if(!sitting&&!tables[0])points.push([0,119,465]);
+ if(!sitting&&!tables[1])points.push([7,119,621]);
  return points;
 }
 function hallTarget(a,b,hit){
@@ -72,7 +80,10 @@ function hallTarget(a,b,hit){
   const marker=marks().find(([,u,v])=>Math.hypot(a-u,b-v)<24);
   if(marker)return marker[0];
  }
- if(order!=='empty'&&a>=88&&a<=152&&b>=380&&b<=526)return 0;
+ if(a>=78&&a<=164){
+  if(tables[0]&&b>=380&&b<=526)return 0;
+  if(tables[1]&&b>=536&&b<=682)return 7;
+ }
  return hallSpots.findIndex(hit);
 }
 function glow(a,b,r,alpha){
@@ -100,13 +111,15 @@ function drawHall(now){
   [321,()=>prop(1,63,254,178)],
   [362,()=>prop(4,373,311,105)],
   [520,()=>prop(7,101,481,38)],
-  [522,()=>prop(2,142,467,132)]
+  [522,()=>prop(2,142,467,132)],
+  [676,()=>prop(7,101,637,38)],
+  [678,()=>prop(2,142,623,132)]
  ];
- addVisitor(layers,time);
+ tables.forEach((g,i)=>{if(g)addVisitor(layers,time,g,i)});
  if(sitting){
   const progress=Math.max(0,Math.min(1,(now-seatTime)/190));
-  const top=437+22*(1-progress)**2;
-  layers.push([521,()=>ctx.drawImage(roomImages[8],338,148,521,991,101,top,39,75)]);
+  const top=437+chair*156+22*(1-progress)**2;
+  layers.push([521+chair*156,()=>ctx.drawImage(roomImages[8],338,148,521,991,101,top,39,75)]);
  }
  else layers.push([y,drawHero]);
  layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw());
@@ -114,7 +127,7 @@ function drawHall(now){
  if(hints){
   ctx.fillStyle='#ffda91';ctx.strokeStyle='#332215';ctx.lineWidth=2;
   for(const [,a,b] of marks()){
-   const hot=(order==='waiting'&&!entering()&&a===312)||(order==='empty'&&a===426);
+   const hot=(!tables.some(cooked)&&tables.some(waiting)&&a===312)||(!tables.some(Boolean)&&a===426);
    ctx.fillStyle=hot?'#ffcc52':'#fff0c8';
    ctx.beginPath();ctx.moveTo(a,b-6);ctx.lineTo(a+5,b);ctx.lineTo(a,b+6);ctx.lineTo(a-5,b);ctx.closePath();ctx.fill();ctx.stroke();
   }

@@ -1,26 +1,25 @@
 const courier=loadImage('../Art/Hall/Courier.png');
-function isCourier(){return (served-(order==='eating'?1:0))%2===1}
+const fisher=loadImage('../Art/Hall/Fisher.png');
 // The route follows the clear aisle below the table. The return trip reverses it.
 const visitorWalk=loadImage('../Art/Hall/Guest-sheet.png');
 const visitorSeat=loadImage('../Art/Hall/Guest-seat.png');
 const bartender=loadImage('../Art/Hall/Brom-sheet.png');
-const aisle=[[364,716],[364,580],[120,580],[120,536]];
-const travel=3200, settle=220, pour=1750;
-let arrivedAt=0;
-function entering(now=Date.now()){
- return (order==='waiting'||order==='cooked')&&now<arrivedAt;
-}
-function leaving(now=Date.now()){
- return order==='eating'&&now>=departure-travel-settle;
-}
+const aisles=[
+ [[364,716],[364,572],[120,572],[120,536]],
+ [[364,716],[364,708],[120,708],[120,692]]
+];
+const travel=3200,settle=220,pour=1750;
+function entering(g,now=Date.now()){return !!g&&!paid(g)&&now<g.arrivedAt}
+function leaving(g,now=Date.now()){return paid(g)&&now>=g.departure-travel-settle}
 function drawBartender(now){
- const offering=now>=arrivedAt&&now<arrivedAt+pour&&arrivedAt>0&&(order==='waiting'||order==='cooked');
+ const offering=tables.some(g=>g&&!paid(g)&&now>=g.arrivedAt&&now<g.arrivedAt+pour);
  // Same anchor on the belt in both poses. Counter covers the lower body.
  ctx.drawImage(bartender,offering?812:76,120,670,836,122,209,58,72);
 }
-function walkPosition(elapsed,reverse){
+function walkPosition(elapsed,reverse,i){
+ const aisle=aisles[i];
  const path=reverse?[...aisle].reverse():aisle;
- const length=424;
+ const length=i?268:424;
  let distance=Math.min(1,Math.max(0,elapsed/travel))*length;
  for(let i=1;i<path.length;i++){
   const [a,b]=path[i-1],dx=path[i][0]-a,dy=path[i][1]-b;
@@ -32,31 +31,38 @@ function walkPosition(elapsed,reverse){
   distance-=segment;
  }
 }
-function drawWalkingGuest(pos,elapsed){
+function drawWalkingGuest(pos,elapsed,kind){
  const {left,bottom,row}=pos;
  const frame=Math.floor(elapsed/110)%4;
  ctx.save();
- ctx.globalAlpha=Math.min(1,Math.max(0,(730-bottom)/50));
+ ctx.globalAlpha=Math.min(1,Math.max(0,(730-bottom)/50+Math.abs(left-364)/48));
  ctx.fillStyle='#100c0988';
  ctx.beginPath();ctx.ellipse(left,bottom-1,16,5,0,0,Math.PI*2);ctx.fill();
- if(isCourier()){
+ if(kind){
   const base=[280,550,822,1092][row];
-  ctx.drawImage(courier,51+frame*275,base-268,192,270,Math.round(left)-27,Math.round(bottom)-76,54,76);
+  ctx.drawImage(kind===1?courier:fisher,51+frame*275,base-268,192,270,Math.round(left)-27,Math.round(bottom)-76,54,76);
  }else
  ctx.drawImage(visitorWalk,Math.round(frame*313.5),Math.round(row*313.5),313,313,
   Math.round(left)-42,Math.round(bottom)-79,84,84);
  ctx.restore();
 }
-function addVisitor(layers,now){
- if(order==='empty')return;
- const reverse=leaving(now);
- const elapsed=reverse?now-departure+travel:now-arrivedAt+travel+settle;
+function addVisitor(layers,now,g,i){
+ const reverse=leaving(g,now);
+ const elapsed=reverse?now-g.departure+travel:now-g.arrivedAt+travel+settle;
  if(reverse?elapsed>=0:elapsed<travel){
-  const pos=walkPosition(elapsed,reverse);
-  layers.push([pos.bottom,()=>drawWalkingGuest(pos,elapsed)]);
+  const pos=walkPosition(elapsed,reverse,i);
+  // Pass the player on the free side of the aisle.
+  if(!sitting){
+   const proximity=Math.max(0,1-Math.hypot(pos.left-x,pos.bottom-y)/58);
+   if(pos.row===0||pos.row===3)pos.left+=38*proximity;
+   else pos.bottom+=(i?-18:32)*proximity;
+  }
+  layers.push([pos.bottom,()=>drawWalkingGuest(pos,elapsed,g.kind)]);
  }else{
-  const offset=reverse?1+elapsed/settle:1-(now-arrivedAt+settle)/settle;
-  const top=437+22*Math.max(0,Math.min(1,offset))**2;
-  layers.push([521,()=>isCourier()?ctx.drawImage(courier,66,1110,166,280,97,top-5,46,80):ctx.drawImage(visitorSeat,338,148,521,991,101,top,39,75)]);
+  const offset=reverse?1+elapsed/settle:1-(now-g.arrivedAt+settle)/settle;
+  const top=437+i*156+22*Math.max(0,Math.min(1,offset))**2;
+  layers.push([521+i*156,()=>g.kind?
+   ctx.drawImage(g.kind===1?courier:fisher,62,1110,174,280,96,top-5,49,80):
+   ctx.drawImage(visitorSeat,338,148,521,991,101,top,39,75)]);
  }
 }
