@@ -20,7 +20,7 @@ const solids=[
  [362,485,321,371], [87,284,481,531], [87,284,637,687]
 ];
 function hallWalk(a,b){
- return a>=46&&a<=466&&b>=222&&b<=716&&!solids.some(([l,r,t,d])=>a>=l&&a<=r&&b>=t&&b<=d);
+ return a>=46&&a<=466&&b>=222&&b<=716&&!furniture.some(p=>blockedBy(p,a,b))&&!solids.some(([l,r,t,d])=>a>=l&&a<=r&&b>=t&&b<=d);
 }
 function changeScene(toHall){
  if(toHall&&task!==5)return;
@@ -58,6 +58,7 @@ function hallAction(i){
   if(i===5||i===8||tables[k])return serve(k);
   return sit(true,k);
  }
+ if(i===2&&served)return tradePanel();
  if(i===3)return cook();
  if(i===4)return supplies();
  if(i===1)return changeScene(false);
@@ -115,6 +116,7 @@ function drawHall(now){
   [676,()=>prop(7,101,637,38)],
   [678,()=>prop(2,142,623,132)]
  ];
+ addFurniture(layers);
  tables.forEach((g,i)=>{if(g)addVisitor(layers,time,g,i)});
  if(sitting){
   const progress=Math.max(0,Math.min(1,(now-seatTime)/190));
@@ -123,6 +125,8 @@ function drawHall(now){
  }
  else layers.push([y,drawHero]);
  layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw());
+ shadeScene();
+ if(plan)return placeMarkers();
  drawOrder();
  if(hints){
   ctx.fillStyle='#ffda91';ctx.strokeStyle='#332215';ctx.lineWidth=2;

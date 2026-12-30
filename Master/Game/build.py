@@ -5,10 +5,10 @@ import shutil
 import subprocess
 
 source = Path('game.html').read_text()
-for script in ('hall.js', 'service.js', 'visitors.js'):
+for script in ('hall.js', 'service.js', 'visitors.js', 'shifts.js', 'trade.js', 'furniture.js'):
     source = source.replace(f'<script src="{script}"></script>', '<script>' + Path(script).read_text() + '</script>')
 levels = ['I-v3','II']
-hall = [f'../Art/Hall/{name}.png' for name in ['H01', 'Fisher', 'Courier', 'hero-seat', 'Brom-sheet', 'Guest-sheet', 'Guest-seat'] + [f'A0{i}' for i in range(1,8)]]
+hall = [f'../Art/Hall/{name}.png' for name in ['H01', 'Bar-T1', 'Fisher', 'Courier', 'hero-seat', 'Brom-sheet', 'Guest-sheet', 'Guest-seat'] + [f'A0{i}' for i in range(1,8)]]
 for asset in ['duo.png'] + hall + [f'../Art/yard-{level}.png' for level in levels]:
     assert source.count(asset) == 1, asset
     kind = 'png'

@@ -20,12 +20,27 @@ footer button{padding:0 10px;flex:1}
 dialog:has(#market:not([hidden])){padding:16px}
 dialog:has(#market:not([hidden])) p{display:none}
 @media(max-width:350px),(max-height:680px){footer{font-size:12px;padding:5px;gap:3px}footer button{padding:0 4px}#goal{font-size:12px;padding:7px}h1{font-size:14px}header{padding:7px}}
+#clock{display:inline-block;width:auto;min-height:28px;height:auto;padding:3px 8px;font:12px Georgia;color:#ffdd9e;border:1px solid #80613d;background:#131c1e}
+#clock[data-mode=closed]{color:#b4d4ff;border-color:#637b98}
+#clock[hidden]{display:none}
+header:has(#clock:not([hidden])){padding-block:5px}
+header:has(#clock:not([hidden])) h1{font-size:16px;margin:0 0 2px}
+@media(max-width:350px){#clock{font-size:11px;padding:2px 3px}}
+#market .terms{font-size:14px;color:#ffdd98;margin:2px 0 0;min-height:36px;border-color:#967848}
+@media(max-height:650px){#market small{margin-top:7px}#market button{margin-top:4px}#market output{margin-top:6px;line-height:1.35}dialog:has(#market:not([hidden])){padding:12px}dialog:has(#market:not([hidden])) h2{margin:4px 0}}
+#tools[hidden],.placing footer:not(#tools){display:none}
+#placePiece{color:#ffdc95;border-color:#bc8d53;flex:1.55}
+#placePiece:disabled{opacity:.55}
+.goods button{display:flex;align-items:center;text-align:left;gap:14px;padding:4px 12px}
+.goods canvas{width:44px;height:53px;pointer-events:none}
+.goods small{display:block;margin-top:5px;font-size:11px;letter-spacing:1px}
+.goods{max-height:42dvh;overflow:auto}
 </style>
-<main><header><button id="bio" aria-label="Герой"><canvas width="96" height="96" id="avatar"></canvas></button><div><small>♛ Blackcrown Inn</small><h1 id="title"></h1></div><button id="guide" aria-label="Подсказки"><svg viewBox="0 0 24 24"><path d="M12 3 19 10 12 21 5 10Z M12 7v6m0 2v2"/></svg></button></header>
+<main><header><button id="bio" aria-label="Герой"><canvas width="96" height="96" id="avatar"></canvas></button><div><small id="brand">♛ Blackcrown Inn</small><h1 id="title"></h1><button hidden id="clock"></button></div><button id="guide" aria-label="Подсказки"><svg viewBox="0 0 24 24"><path d="M12 3 19 10 12 21 5 10Z M12 7v6m0 2v2"/></svg></button></header>
 <section><canvas id="map" width="1024" height="1536"></canvas><div id="goal"></div><div id="load">Открываем ворота…</div></section>
 <div id="warning" hidden>Браузер не сохранил прогресс</div>
 <footer><button id="ledger" aria-label="Книга хозяина"></button><span id="status"></span>
-<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer></main>
+<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer><footer id="tools" hidden><button id="cancelPiece">Отмена</button><button id="storePiece">Убрать</button><button id="placePiece"></button></footer></main>
 <dialog id="dialog"><canvas id="portrait" width="164" height="180"></canvas><small id="category"></small><h2 id="heading"></h2><p id="speech"></p><div id="market" hidden></div><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 const $=s=>document.querySelector(s), map=$('#map'),ctx=map.getContext('2d'),dlg=$('#dialog');
@@ -41,14 +56,19 @@ const bromHeight=72;
 <script src="hall.js"></script>
 <script src="service.js"></script>
 <script src="visitors.js"></script>
+<script src="shifts.js"></script>
+<script src="trade.js"></script>
+<script src="furniture.js"></script>
 <script>
 
 function goal(){
+ displayClock();
  $('#ledger').textContent=cash+' сер.';
  $('#seat').hidden=$('#leave').hidden=!inside;
  $('#seat').textContent=sitting?'Встать':tables.some(Boolean)?'Стол '+(targetTable()+1):'Сесть';
  $('#goal').textContent=inside?serviceGoal():messages[task];
  $('#status').hidden=inside;
+ if(plan)showPlan();
  $('#status').textContent=task<5?'Первый огонь · '+task+' / 5':'Таверна · II';
 }
 function setLevel(i){
@@ -62,7 +82,9 @@ function actor(c,col,row,X,Y,h){
  c.drawImage(actors,sx,sy,sw,sh,X-w/2,Y-h,w,h)
 }
 function popup(kind,title,body,label,action,portrait=-1){
+ $('#back').onclick=()=>dlg.close();
  $('#otherOrder')?.remove();
+ dlg.querySelectorAll('.extra').forEach(b=>b.remove());
  $('#market').hidden=true;$('#ok').disabled=false;
  $('#reset').hidden=true;$('#files').hidden=true;
  $('#back').textContent=inside?'Назад в зал':'Назад во двор';
@@ -107,6 +129,7 @@ function route(tx,ty){
 }
 map.onclick=e=>{
  if(!ready)return;const r=map.getBoundingClientRect(),a=(e.clientX-r.left)*512/r.width,b=(e.clientY-r.top)*768/r.height;
+ if(plan)return movePlan(a,b);
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
  let i=spots.findIndex((spot,id)=>(id!==0||task<5)&&(hit(spot)||(hints&&Math.hypot(a-spot[1],b-spot[2]+spot[6]+6)<24)));
@@ -116,7 +139,9 @@ map.onclick=e=>{
 let last=0;
 function frame(now){
  updateService();
- let dt=Math.min(.05,(now-last)/1000);last=now;
+ const elapsed=Math.max(0,(now-last)/1000);last=now;
+ let dt=Math.min(.05,elapsed);
+ tickClock(Math.min(1,elapsed));
  if(!dlg.open&&dest){
  let budget=dt*155;
  while(budget>0&&path.length){let [a,b]=path[0],dx=a-x,dy=b-y,d=Math.hypot(dx,dy);face=Math.abs(dx)>Math.abs(dy)?dx<0?2:3:dy<0?1:0;
@@ -133,6 +158,7 @@ function drawYard(now){
  drawPath();
  if(task<5)actor(ctx,Math.hypot(x-182,y-491)<85?1:0,3,182,491,bromHeight);
  drawHero();
+ shadeScene();
  drawMarkers(now);
 }
 function drawPath(){
@@ -146,5 +172,5 @@ function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
 setLevel(0);restore();goal();
-Promise.all([actors,...yards,visitorWalk,visitorSeat,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+Promise.all([actors,...yards,visitorWalk,visitorSeat,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>
