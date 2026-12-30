@@ -9,7 +9,7 @@ source=source.replace('/* panels */', Path('panels.css').read_text())
 for script in ('hall.js', 'service.js', 'visitors.js', 'shifts.js', 'trade.js', 'furniture.js', 'finishes.js', 'layout.js', 'panels.js', 'expansion.js'):
     source = source.replace(f'<script src="{script}"></script>', '<script>' + Path(script).read_text() + '</script>')
 levels = ['I-v3','II','III']
-hall = [f'../Art/Hall/{name}.png' for name in ['H01', 'Works', 'Scenes', 'Angles', 'Dishes', 'Seating', 'Bar-T1', 'Fisher', 'Courier', 'hero-seat', 'Brom-sheet', 'Guest-sheet', 'Guest-seat'] + [f'A0{i}' for i in range(1,8)]]
+hall = [f'../Art/Hall/{name}.png' for name in ['H01', 'Works', 'Details', 'Scenes', 'Angles', 'Dishes', 'Seating', 'Bar-T1', 'Fisher', 'Courier', 'hero-seat', 'Brom-sheet', 'Guest-sheet', 'Guest-seat'] + [f'A0{i}' for i in range(1,8)]]
 for asset in ['duo.png'] + hall + [f'../Art/yard-{level}.png' for level in levels]:
     assert source.count(asset) == 1, asset
     kind = 'png'

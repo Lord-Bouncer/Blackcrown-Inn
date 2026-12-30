@@ -173,7 +173,10 @@ function fixtureSize({id,r}){
 }
 function drawFixture(layers,p){
  const {id,u,v,r}=p;
- if(id>=6){layers.push([v,()=>drawStorage(p)]);return}
+ if(id>=6){layers.push([v,()=>{
+  ctx.save();ctx.shadowColor='#160904ab';ctx.shadowBlur=8;ctx.shadowOffsetY=4;
+  drawStorage(p);ctx.restore();
+ }]);return}
  if(id>=3){
   const {sx,sy,tx,ty,short}=tablePose(p);
   layers.push([sy+24,()=>prop(7,sx-19,sy-15,38)],[ty+26,()=>{
@@ -220,5 +223,12 @@ function placeMarkers(){
  ctx.fillStyle=plan.error?'#ff3e4355':'#4bffa550';
  ctx.strokeStyle=plan.error?'#ff6960':'#72ffc1';ctx.lineWidth=2;
  ctx.fillRect(l,t,r-l,b-t);ctx.strokeRect(l,t,r-l,b-t);
+ if(plan.id===6){
+  // The small arrow marks the side that needs a clear approach.
+  const a=[(l+r)/2,l,(l+r)/2,r][plan.r],y=[b,(t+b)/2,t,(t+b)/2][plan.r];
+  ctx.translate(a,y);ctx.rotate(plan.r*Math.PI/2);
+  ctx.beginPath();ctx.moveTo(-7,3);ctx.lineTo(7,3);ctx.lineTo(0,12);ctx.closePath();
+  ctx.fillStyle=ctx.strokeStyle;ctx.fill();ctx.strokeStyle='#19120c';ctx.stroke();
+ }
  ctx.restore();
 }

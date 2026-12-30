@@ -52,17 +52,29 @@ function addVisitor(layers,now,g,i){
  const elapsed=reverse?now-g.departure+travel:now-g.arrivedAt+travel+settle;
  if(reverse?elapsed>=0:elapsed<travel){
   const pos=walkPosition(elapsed,reverse,i);
-  // Pass the player on the free side of the aisle.
-  if(!sitting){
-   const start={...pos};
-   const proximity=Math.max(0,1-Math.hypot(pos.left-x,pos.bottom-y)/58);
-   if(pos.row===0||pos.row===3)pos.left+=38*proximity;
-   else pos.bottom+=(i?-18:32)*proximity;
-   for(let j=1;j<=6;j++)if(!hallWalk(start.left+(pos.left-start.left)*j/6,start.bottom+(pos.bottom-start.bottom)*j/6)){Object.assign(pos,start);break}
-  }
+  // Check both sides. A wall on the preferred side must not push the guest through a table.
+  if(!sitting)passHero(pos,i);
   layers.push([pos.bottom,()=>drawWalkingGuest(pos,elapsed,g.kind)]);
  }else{
   const offset=reverse?1+elapsed/settle:1-(now-g.arrivedAt+settle)/settle;
   seatLayer(layers,i,g.kind,22*Math.max(0,Math.min(1,offset))**2);
  }
+}
+
+function passHero(pos,i){
+ const vertical=pos.row===0||pos.row===3;
+ const proximity=Math.max(0,1-Math.hypot(pos.left-x,pos.bottom-y)/58);
+ if(!proximity)return;
+ const side=vertical?1:i?-1:1;
+ let best=(pos.left-x)**2+(pos.bottom-y)**2,choice=null;
+ for(const direction of [side,-side]){
+  for(let n=1;n<=10;n++){
+   const shift=direction*n*proximity*(vertical?3.8:3);
+   const a=pos.left+(vertical?shift:0),b=pos.bottom+(vertical?0:shift);
+   if(!hallWalk(a,b))break;
+   const d=(a-x)**2+(b-y)**2;
+   if(d>best){best=d;choice=[a,b]}
+  }
+ }
+ if(choice)[pos.left,pos.bottom]=choice;
 }

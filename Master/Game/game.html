@@ -175,6 +175,7 @@ function drawYard(now){
  drawPath();
  if(task<5)actor(ctx,Math.hypot(x-182,y-491)<85?1:0,3,182,491,bromHeight);
  drawHero();
+ drawTray();
  shadeScene();
  drawMarkers(now);
 }
@@ -189,5 +190,5 @@ function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
 installLayout();setLevel(0);restore();goal();
-Promise.all([actors,works,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+Promise.all([actors,works,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

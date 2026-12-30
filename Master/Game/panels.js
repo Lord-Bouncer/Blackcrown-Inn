@@ -11,6 +11,9 @@ function illustrate(kind,title,portrait){
  else if(/Бром|Поставки/.test(title))index=4;
  else if(/мебель|Мебель|Рудд|ремонта|Ремонт|Кладовая|комната/.test(title))index=5;
  illustration(index);
+ const art=$('#sceneArt').getContext('2d');
+ if(/ремонт/i.test(title))art.drawImage(works,71,650,433,570,714,5,183,241);
+ if(/Кладовая|Свободная комната/.test(title))art.drawImage(works,10,120,700,400,654,44,340,195);
  dlg.dataset.scene=index;
  dlg.classList.toggle('hasFace',portrait>=0);
  $('#stats').hidden=true;$('#stats').replaceChildren();$('#speech').hidden=false;

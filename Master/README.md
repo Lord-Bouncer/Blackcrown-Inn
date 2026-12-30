@@ -18,3 +18,4 @@
 
 [ТЗ на персонажей](Game/Sprites-RU.txt) · [Референсы](Briefs/01-References-RU.txt) · [Мебель](Briefs/02-Furniture-RU.txt) · [Запросы для генерации](Game/public/prompts.html)
 Новый этаж проверяют check_expansion.py и check_renovation.py.
+Проверка ракурсов и маршрутов — check_angles.py. Полная цепочка заработка и улучшения без добавления денег — check_progression.py.

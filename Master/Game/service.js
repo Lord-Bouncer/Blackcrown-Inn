@@ -380,16 +380,20 @@ function icon(name,cx,cy,size){
 }
 icons.fish=['......w.....','..ggg..gg..g','.gswsggggggg','gsksggsggggg','.ggggagaa..g','...aaaa.....','wwwwwwwwwwww','.ssssssssss.'];
 icons.kvass=['...gggg...','...kaak...','..kaaaak..','.kaabbabk.','.ksbbbbbk.','.ksbbbbbk.','.kabbbbbk.','..kkkkkk..'];
+function drawTray(){
+ const carried=tables.find(cooked);
+ if(carried)icon(menu(carried.item).food.icon,x+20,y-38,2);
+}
 function drawOrder(){
  tables.forEach((g,i)=>{
   if(!g||leaving(g))return;
   const {food,drink}=menu(g.item),{tx,ty,sx,sy,r}=layout.points[i];
-  if(cooked(g))icon(food.icon,x+20,y-38,2);
+  if(cooked(g)&&!sitting)drawTray();
   if(entering(g))return;
   if(Date.now()>=g.arrivedAt+pour||paid(g))icon(drink.icon,tx+12,ty-(i===2?24:29),2);
   if(paid(g))icon(food.icon,tx-12,ty-(i===2?23:27),2);
   else{
-   ctx.save();ctx.translate(sx,sy-89);
+   ctx.save();ctx.textAlign='left';ctx.translate(sx,sy-89);
    ctx.fillStyle='#11191bf5';ctx.strokeStyle=cooked(g)?'#ffcd68':'#b99058';ctx.lineWidth=2;
    ctx.beginPath();ctx.roundRect(-38,-21,76,42,9);ctx.fill();ctx.stroke();
    ctx.fillStyle='#ffdc96';ctx.font='bold 20px Georgia';ctx.fillText(String(i+1),-29,7);
