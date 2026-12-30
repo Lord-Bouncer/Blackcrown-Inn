@@ -1,6 +1,6 @@
 # BLACKCROWN INN • Мастер-файл проекта
 
-**Актуальная версия — свободная планировка и иллюстрированные окна.** [Играть](https://lord-bouncer.github.io/Blackcrown-Inn/) · [Старт](Screens/start.png) · [Гость](Screens/first-order.png). [Вход посетителя](Screens/arrival.png) · [Бром с кружкой](Screens/brom-ale.png). [Меню](Screens/hall-menu.png) · [Гонец](Screens/courier.png). [Два стола](Screens/two-tables.png) · [Закупка](Screens/duo.png) · [Очаг](Screens/hall-fire.png). См. разделы 23–30. Разделы 11–18 хранят историю демоверсий. Тестовые переходы, выбор фасадов и цвета двора удалены. Следующий шаг — расширение помещений.
+**Актуальная версия — свободная планировка и иллюстрированные окна.** [Играть](https://lord-bouncer.github.io/Blackcrown-Inn/) · [Старт](Screens/start.png) · [Гость](Screens/first-order.png). [Вход посетителя](Screens/arrival.png) · [Бром с кружкой](Screens/brom-ale.png). [Меню](Screens/hall-menu.png) · [Гонец](Screens/courier.png). [Два стола](Screens/two-tables.png) · [Закупка](Screens/duo.png) · [Очаг](Screens/hall-fire.png). См. разделы 23–31. Разделы 11–18 хранят историю демоверсий. Тестовые переходы, выбор фасадов и цвета двора удалены. Следующий шаг — расширение помещений.
 
 ## 1. Как подхватить проект за минуту
 
@@ -276,3 +276,7 @@ Game/visitors.js ведёт гостя от двери в обход стола 
 ## 30. Окна управления
 
 [Книга](Screens/hall-book.png) · [Очаг](Screens/hall-fire.png) · [Закупка](Screens/hall-menu.png) · [Смена](Screens/hall-day.png) · [Поставки](Screens/hall-trade.png). Game/panels.js и panels.css используют шесть иллюстраций Scenes.png и шесть иконок Dishes.png. Цифры, названия и кнопки выводятся отдельно. Компоновку и расстановку проверяют check_layout.py, check_shop.py и сценарии обслуживания. [Детали и причины дополнений](Briefs/03-Operations-RU.md).
+
+## 31. Разливная бочка
+
+Все четыре поворота занимают 2 × 2 клетки. Боковой рисунок масштабируется с сохранением пропорций. [Спереди](Screens/barrel0.png) · [Слева](Screens/barrel1.png) · [Сзади](Screens/barrel2.png) · [Справа](Screens/barrel3.png). Сохранения версии 6 учитывают новое основание. Проверки сетки, свободной установки, пропорций, коллизий и переноса старых записей в Game/check_barrel.py.

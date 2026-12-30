@@ -20,7 +20,7 @@ with sync_playwright() as pw:
  def pick(i):p.locator('.goods button').nth(i).tap()
  def move(a,b):
   r=p.locator('#map').bounding_box()
-  p.touchscreen.tap(r['x']+a*r['width']/512,r['y']+(b-16)*r['height']/768)
+  p.touchscreen.tap(r['x']+a*r['width']/512,r['y']+(b-p.evaluate("sizeOf(plan)[1]")/2)*r['height']/768)
  def snap(name):
   p.wait_for_timeout(200)
   p.screenshot(path=out/(name+'.png'))

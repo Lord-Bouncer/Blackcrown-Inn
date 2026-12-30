@@ -149,6 +149,14 @@ const angleCrops=[
  [[39,561,401,413],[596,537,312,435]],
  [[119,1070,267,403],[513,1070,467,403]]
 ];
+function fixtureSize({id,r}){
+ if(id===1){
+  // The barrel keeps a square base. Scale the illustrated side uniformly, including the tap.
+  const [,,width,height]=r?angleCrops[id][r%2?0:1]:catalog[id].crop;
+  return r%2?[78,Math.round(78*height/width)]:[64,Math.round(64*height/width)];
+ }
+ return [r%2?32:64,(id===0?79:52)+(r%2?19:0)];
+}
 function drawFixture(layers,p){
  const {id,u,v,r}=p;
  if(id>=3){
@@ -166,7 +174,7 @@ function drawFixture(layers,p){
   if(!r)return paintPiece(ctx,id,u,v,64);
   ctx.save();ctx.translate(u,v);
   if(r===3)ctx.scale(-1,1);
-  const w=r%2?32:64,h=[79,86,52][id]+(r%2?19:0);
+  const [w,h]=fixtureSize(p);
   ctx.drawImage(angles,...angleCrops[id][r%2?0:1],-w/2,-h,w,h);ctx.restore();
  }]);
 }

@@ -27,9 +27,35 @@ function accounts(d){
  return {income,expenses:expenses+furnishingCost(d.furniture)};
 }
 function gameData(){
- return {version:5,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:6,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
+ const d=beforeBarrels(data);
+ if(d?.version!==5||!Array.isArray(d.furniture)||d.furniture.length>18)return d;
+ const next={...d,version:6};
+ if(validFurniture(next))return next;
+ // Grow old barrels into empty floor only. Keep other furniture and the player's balance intact.
+ const displaced=[];
+ next.furniture=d.furniture.map((p,i)=>{
+  if(p?.id!==1||!Number.isInteger(p.u)||!Number.isInteger(p.v)||p.u<0||p.u>512||p.v<0||p.v>768)return p;
+  displaced.push(i);
+  return {...p,u:null,v:null};
+ });
+ if(!validFurniture(next))return d;
+ for(const i of displaced){
+  const old=d.furniture[i],p=next.furniture[i];
+  const options=[[old.u,old.v]];
+  for(let v=304;v<=688;v+=32)for(let u=64;u<=448;u+=32)options.push([u,v]);
+  const distance=([u,v])=>(u-old.u)**2+(v-old.v)**2;
+  for(const [u,v] of options.sort((a,b)=>distance(a)-distance(b))){
+   p.u=u;p.v=v;
+   if(!solve([...next.starters,...next.furniture]).error)break;
+   p.u=p.v=null;
+  }
+ }
+ return next;
+}
+function beforeBarrels(data){
  const d=beforeLayout(data);
  if(d?.version!==4||!Array.isArray(d.furniture))return d;
  const pieces=d.furniture.map(p=>p&&({...p,r:0,...(p.id===3&&p.u!==null?{u:408,v:560}:{})}));
@@ -58,7 +84,7 @@ function legacySave(d){
 function valid(data){
  const d=upgrade(data);
  const item=i=>Number.isInteger(i)&&i>=0&&i<36;
- if(!d||d.version!==5||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
+ if(!d||d.version!==6||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
   !Number.isSafeInteger(d.cash)||d.cash<0||!Number.isSafeInteger(d.served)||d.served<0||d.served>1e9||
   !Array.isArray(d.sales)||d.sales.length!==36||d.sales.some(n=>!Number.isInteger(n)||n<0)||
   d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>18||!d.stock.every(item)||

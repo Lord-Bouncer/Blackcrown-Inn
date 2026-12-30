@@ -7,6 +7,7 @@ const reserved=[...fixedFloor,[318,410,660,730],[388,464,205,234]];
 const overlap=([l,r,t,b],[L,R,T,B])=>l<R&&L<r&&t<B&&T<b;
 const tableNo=p=>p.id===3?2:p.id-4;
 function sizeOf(p){
+ if(p.id===1)return [64,64];
  const dims=p.id<3?[64,32]:[p.id===3?128:192,64];
  return p.r%2?dims.reverse():dims;
 }
@@ -20,9 +21,11 @@ function within([l,r,t,b]){
 }
 function fitsFloor(p){
  const [l,r,t,b]=box(p);
- const top=p.id<3?b-[79,87,52][p.id]-(p.r%2?19:0):t-12;
+ const [width,height]=p.id<3?fixtureSize(p):[0,0];
+ const top=p.id<3?b-height:t-12;
+ const overhang=Math.max(0,(width-(r-l))/2);
  const edge=Math.max(22,52-(Math.max(212,top)-212)*.17);
- return within([l,r,t,b])&&l>=edge&&r<=512-edge;
+ return within([l,r,t,b])&&l-overhang>=edge&&r+overhang<=512-edge;
 }
 function tablePose(p){
  const [w,h]=sizeOf(p),cx=p.u,cy=p.v-h/2,r=p.r||0;
