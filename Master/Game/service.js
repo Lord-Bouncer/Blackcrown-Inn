@@ -4,9 +4,9 @@ const saveKey='blackcrown-inn:game';
 const orderCost=prices.vegetables+prices.ale;
 const receipt=prices.soup+prices.mug;
 let cash=0, served=0, order='empty', departure=0, saved=true;
-const guest=loadImage('../Art/Hall/guest.png');
+let lastPhase='';
 function gameData(){
- return {version:1,task,inside,x,y,face,sitting,hints,cash,served,order,departure};
+ return {version:1,task,inside,x,y,face,sitting,hints,cash,served,order,departure,arrivedAt};
 }
 function valid(d){
  if(!d||d.version!==1||!Number.isInteger(d.task)||d.task<0||d.task>5||
@@ -34,6 +34,9 @@ function restore(){
   if(!d)return;
   if(!valid(d))throw Error();
   task=d.task;cash=d.cash;served=d.served;order=d.order;departure=d.departure;hints=d.hints!==false;
+  if((order==='waiting'||order==='cooked')&&Number.isFinite(d.arrivedAt)){
+   arrivedAt=Math.min(d.arrivedAt,Date.now()+travel+settle);
+  }
   setLevel(task===5?1:0);
   if(d.inside)changeScene(true);
   if(Number.isFinite(d.x)&&Number.isFinite(d.y)&&walk(d.x,d.y)){
@@ -44,25 +47,31 @@ function restore(){
 }
 function serviceGoal(){
  if(sitting)return 'Коснись пола, чтобы встать';
+ if(entering())return 'Гость идёт к столу';
+ if(leaving())return 'Гость уходит';
  if(order==='waiting')return 'Свари похлёбку у очага';
  if(order==='cooked')return 'Отнеси похлёбку гостю';
  if(order==='eating')return 'Гость обедает · +'+receipt+' сер.';
  return served?'Купи припасы для нового гостя':'Открой ларь справа от очага';
 }
 function updateService(){
+ const phase=entering()?'entry':leaving()?'exit':order;
+ if(phase!==lastPhase){lastPhase=phase;goal()}
  if(order==='eating'&&Date.now()>=departure){
-  order='empty';departure=0;goal();saveGame();
+  order='empty';departure=0;arrivedAt=0;goal();saveGame();
  }
 }
 function supplies(){
+ if(entering())return popup('Ларь','Запасы','Овощи уже в ларе. Бром подаст эль, когда гость сядет.');
+ if(leaving())return popup('Ларь','Запасы','Гость направляется к выходу. Через мгновение можно будет заказать припасы.');
  if(order!=='empty')return popup('Ларь','Запасы',order==='waiting'?
-  'Картофель и морковь на одну порцию. Бром уже подал эль. Пора к очагу.':
+  'Картофель и морковь на одну порцию. За эль отвечает Бром. Пора к очагу.':
   'Последние овощи ушли в котелок. Сначала освободи стол для нового гостя.');
  if(cash<orderCost)return popup('Ларь','Мало серебра','На покупку нужно '+orderCost+' серебряных.');
  popup('Ларь · '+cash+' сер.','Закупить припасы','Картофель и морковь — '+prices.vegetables+' сер.\nКружка эля — '+prices.ale+' сер.\n\nХватит на один заказ. Когда припасы будут здесь, Бром впустит гостя и подаст ему эль.',
   'Купить за '+orderCost+' сер.',()=>{
    if(order!=='empty'||cash<orderCost||sitting)return;
-   cash-=orderCost;order='waiting';goal();saveGame();
+   cash-=orderCost;order='waiting';arrivedAt=Date.now()+travel+settle;goal();saveGame();
   });
 }
 function cook(){
@@ -75,7 +84,9 @@ function cook(){
   });
 }
 function serve(){
- if(order==='waiting')return popup('Гость','Ремесленник','— У вас так пахнет очагом, что я с улицы свернул. Мне бы миску горячей похлёбки. Эль уже принесли, спасибо!');
+ if(entering())return popup('Первый зал','Стол занят','Дай гостю присесть за стол.');
+ if(leaving())return popup('Первый зал','До встречи','Гость уже расплатился и идёт к выходу.');
+ if(order==='waiting')return popup('Гость','Ремесленник','— У вас так пахнет очагом, что я с улицы свернул. Мне бы миску горячей похлёбки.');
  if(order!=='cooked')return popup('Первый зал','Ремесленник','Гость обедает. Он уже расплатился.');
  // Transition before showing the receipt. Reloading or tapping again cannot pay twice.
  order='eating';cash+=receipt;served++;departure=Date.now()+9000;
@@ -149,13 +160,14 @@ function icon(name,cx,cy,size){
  }));
 }
 function drawOrder(){
- if(order==='empty')return;
- icon('mug',194,467,2);
+ if(order==='empty'||leaving())return;
+ if(order==='cooked')icon('soup',x+20,y-38,2);
+ if(entering())return;
+ if(Date.now()>=arrivedAt+pour||order==='eating')icon('mug',194,467,2);
  if(order==='eating')icon('soup',164,469,2);
  else{
   ctx.fillStyle='#171d1ff5';ctx.strokeStyle=order==='cooked'?'#ffcd68':'#b99058';ctx.lineWidth=2;
   ctx.beginPath();ctx.roundRect(94,385,54,44,10);ctx.fill();ctx.stroke();
   icon('soup',121,407,3);
-  if(order==='cooked')icon('soup',x+20,y-38,2);
  }
 }

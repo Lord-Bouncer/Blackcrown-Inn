@@ -6,8 +6,8 @@
 
 ## Разработка
 
-Прочитай [MASTER.md](MASTER.md), особенно раздел 19. Исходники находятся в Game. Для сборки запусти из этой папки `python3 build.py`. При наличии ImageMagick convert фоны и предметы встраиваются в WebP. Обе копии index.html должны совпадать побайтно. GitHub Pages публикует корень main. Для локального запуска из Game используй `python3 -m http.server 3000 --directory public`.
+Прочитай [MASTER.md](MASTER.md), особенно разделы 19–20. Исходники находятся в Game. Для сборки запусти из этой папки `python3 build.py`. При наличии ImageMagick convert фоны и предметы встраиваются в WebP. Обе копии index.html должны совпадать побайтно. GitHub Pages публикует корень main. Для локального запуска из Game используй `python3 -m http.server 3000 --directory public`.
 
-Тесты на Python с Playwright и Chromium из /usr/bin/chromium запускаются из Game по отдельности. check.py проходит сюжет, первый заказ и повторную закупку, check_hall.py проверяет мобильный зал, check_save.py проверяет перенос. Для сайта задай GAME_URL. Все тесты открывают изолированные контексты без пользовательских сохранений.
+Тесты на Python с Playwright и Chromium из /usr/bin/chromium запускаются из Game по отдельности. check.py проходит сюжет, первый заказ и повторную закупку, check_hall.py проверяет мобильный зал, check_save.py проверяет перенос. check_visitors.py проверяет вход, посадку, расчёт, уход и загрузку старого сохранения. Для сайта задай GAME_URL. Все тесты открывают изолированные контексты без пользовательских сохранений.
 
 [ТЗ на персонажей](Game/Sprites-RU.txt) · [Референсы](Briefs/01-References-RU.txt) · [Мебель](Briefs/02-Furniture-RU.txt) · [Запросы для генерации](Game/public/prompts.html)

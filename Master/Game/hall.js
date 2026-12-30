@@ -41,6 +41,7 @@ function goHall(i,a,b){
   sit(false);
   if(i===0)return;
  }
+ if(i===0&&order!=='empty')i=5;
  const [u,v]=i>=0?hallSpots[i].slice(3,5):[a,b];
  path=route(u,v);
  dest={i,u,v};
@@ -93,14 +94,15 @@ function drawHall(now){
  glow(312,218,101,.27+.025*Math.sin(now/113));
  drawPath();
  // Sort by the contact point on the floor, independently of sprite height.
+ const time=Date.now();
  const layers=[
-  [282,()=>actor(ctx,0,3,150,282,bromHeight)],
+  [282,()=>drawBartender(time)],
   [321,()=>prop(1,63,254,178)],
   [362,()=>prop(4,373,311,105)],
   [520,()=>prop(7,101,481,38)],
   [522,()=>prop(2,142,467,132)]
  ];
- if(order!=='empty')layers.push([521,()=>ctx.drawImage(guest,380,165,475,975,101,436,38,77)]);
+ addVisitor(layers,time);
  if(sitting){
   const progress=Math.max(0,Math.min(1,(now-seatTime)/190));
   const top=437+22*(1-progress)**2;
@@ -112,7 +114,7 @@ function drawHall(now){
  if(hints){
   ctx.fillStyle='#ffda91';ctx.strokeStyle='#332215';ctx.lineWidth=2;
   for(const [,a,b] of marks()){
-   const hot=(order==='waiting'&&a===312)||(order==='empty'&&a===426);
+   const hot=(order==='waiting'&&!entering()&&a===312)||(order==='empty'&&a===426);
    ctx.fillStyle=hot?'#ffcc52':'#fff0c8';
    ctx.beginPath();ctx.moveTo(a,b-6);ctx.lineTo(a+5,b);ctx.lineTo(a,b+6);ctx.lineTo(a-5,b);ctx.closePath();ctx.fill();ctx.stroke();
   }
