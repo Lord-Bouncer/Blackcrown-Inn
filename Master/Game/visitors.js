@@ -1,3 +1,5 @@
+const courier=loadImage('../Art/Hall/Courier.png');
+function isCourier(){return (served-(order==='eating'?1:0))%2===1}
 // The route follows the clear aisle below the table. The return trip reverses it.
 const visitorWalk=loadImage('../Art/Hall/Guest-sheet.png');
 const visitorSeat=loadImage('../Art/Hall/Guest-seat.png');
@@ -37,6 +39,10 @@ function drawWalkingGuest(pos,elapsed){
  ctx.globalAlpha=Math.min(1,Math.max(0,(730-bottom)/50));
  ctx.fillStyle='#100c0988';
  ctx.beginPath();ctx.ellipse(left,bottom-1,16,5,0,0,Math.PI*2);ctx.fill();
+ if(isCourier()){
+  const base=[280,550,822,1092][row];
+  ctx.drawImage(courier,51+frame*275,base-268,192,270,Math.round(left)-27,Math.round(bottom)-76,54,76);
+ }else
  ctx.drawImage(visitorWalk,Math.round(frame*313.5),Math.round(row*313.5),313,313,
   Math.round(left)-42,Math.round(bottom)-79,84,84);
  ctx.restore();
@@ -51,6 +57,6 @@ function addVisitor(layers,now){
  }else{
   const offset=reverse?1+elapsed/settle:1-(now-arrivedAt+settle)/settle;
   const top=437+22*Math.max(0,Math.min(1,offset))**2;
-  layers.push([521,()=>ctx.drawImage(visitorSeat,338,148,521,991,101,top,39,75)]);
+  layers.push([521,()=>isCourier()?ctx.drawImage(courier,66,1110,166,280,97,top-5,46,80):ctx.drawImage(visitorSeat,338,148,521,991,101,top,39,75)]);
  }
 }

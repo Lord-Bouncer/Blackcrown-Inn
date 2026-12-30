@@ -38,10 +38,10 @@ with sync_playwright() as pw:
  snap(15500,'empty')
  assert p.evaluate("cash===8 && served===1 && order==='empty'")
  p.evaluate("""()=>{supplies();document.querySelector('#ok').click();const d=gameData();
- delete d.arrivedAt;localStorage.setItem(saveKey,JSON.stringify(d));ready=false}""")
+ d.version=1;delete d.arrivedAt;delete d.reserve;delete d.bundle;delete d.sales;localStorage.setItem(saveKey,JSON.stringify(d));ready=false}""")
  p.reload()
  p.wait_for_function('ready')
- assert p.evaluate("cash===5 && order==='waiting' && !entering()")
+ assert p.evaluate("cash===5 && order==='waiting' && !entering() && bundle===0 && reserve===0")
  assert not errors,errors
  print('Guest lifecycle and legacy save PASS')
  b.close()
