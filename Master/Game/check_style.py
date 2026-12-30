@@ -24,7 +24,7 @@ with sync_playwright() as pw:
  def snap(name):
   p.wait_for_timeout(200)
   p.screenshot(path=out/(name+'.png'))
- p.evaluate("""()=>{let d=gameData();delete d.decor;localStorage.setItem(saveKey,JSON.stringify(d));ready=false}""")
+ p.evaluate("""()=>{let d=gameData();d.version=4;delete d.starters;delete d.snapGrid;delete d.decor;localStorage.setItem(saveKey,JSON.stringify(d));ready=false}""")
  p.reload();p.wait_for_function('ready')
  assert p.evaluate('decor.join()==="0,0"&&cash===29')
  def start():
