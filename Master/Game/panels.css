@@ -91,3 +91,8 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
 #dialog.elfScene :is(#heading,#category){max-width:60%}
 #dialog .decisionWarning{padding:10px 12px;border-left:3px solid #d5a451;background:#392c20;color:#f6d5a3;font:14px/1.45 system-ui}
 #dialog.elfScene button,#dialog.hasFace button{height:auto;min-height:46px;padding:9px}
+#guide.trial{font:700 11px system-ui;color:#261906;background:#ebbd77;width:50px}
+#dialog button.extra{white-space:pre-line;height:auto;min-height:44px;padding:8px 6px}
+.trialTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
+#dialog .trialTools button.extra{font-size:14px;min-height:47px;margin-top:6px}
+.trialTools button:nth-child(5){grid-column:span 2}

@@ -10,7 +10,7 @@ function validShift(d){
  if(!s||!amount(s.day)||!s.day||!Number.isFinite(s.minute)||s.minute<opens||s.minute>closes||
     !['open','closing','closed'].includes(s.mode)||![0,1].includes(s.vendor)||![0,1].includes(s.rate)||
     !Array.isArray(s.base)||s.base.length!==4||!s.base.every(amount)||!Array.isArray(s.history)||
-    s.history.length>7||!s.history.every(r=>Array.isArray(r)&&[5,6].includes(r.length)&&r.every(amount)))return false;
+    s.history.length>7||!s.history.every(r=>Array.isArray(r)&&[5,6,7].includes(r.length)&&r.every(amount)))return false;
  if(s.mode==='closed'&&d.tables.some(Boolean))return false;
  const totals=totalsFor(d);
  return s.base.every((n,i)=>n<=totals[i]);
@@ -51,7 +51,7 @@ function stopEntry(){
 }
 function nextDay(){
  if(shift.mode!=='closed')return;
- shift.day++;district.done=[];
+ shift.day++;district.done=[];club.today=0;
  shift.minute=opens;
  shift.base=totalsFor(gameData());
  shift.mode='open';
@@ -80,10 +80,10 @@ function report([count,income,expense,used]){
  return 'Гостей обслужено · '+count+'\nВыручка · '+income+' сер.\nЗакупки · '+expense+' сер.\nИзменение кассы · '+signed(income-expense)+' сер.\nПрибыль от продаж · '+signed(income-used)+' сер.';
 }
 function historyPanel(){
- const rows=shift.history.map(([day,n,revenue,spent,used,tips=0])=>
-  'День '+day+'   ·   '+n+' зак.   ·   '+signed(revenue+tips-spent)+'   ·   '+signed(revenue-used));
+ const rows=shift.history.map(([day,n,revenue,spent,used,tips=0,fees=0])=>
+  'День '+day+'   ·   '+n+' зак.   ·   '+signed(revenue+tips+fees-spent)+'   ·   '+signed(revenue-used));
  popup('Книга хозяина','Последние смены','День   ·   Заказы   ·   Касса   ·   Прибыль\n\n'+rows.join('\n')+
-  '\n\nКасса учитывает чаевые, продукты, мебель и ремонт. Прибыль учитывает только стоимость проданных порций.','К смене',shiftPanel);
+  '\n\nКасса учитывает клубные взносы, чаевые, продукты, мебель и ремонт. Прибыль учитывает только стоимость проданных порций.','К смене',shiftPanel);
 }
 function shiftPanel(){
  const closed=shift.mode==='closed',closing=shift.mode==='closing';
@@ -96,11 +96,12 @@ function shiftPanel(){
   closed?nextDay:closing?null:()=>popup('День '+shift.day,'Закрыть двери?',
    'Бром перестанет впускать гостей до завтра. Обслужи тех, кто уже в зале. Запасы останутся в ларе.',
    'Закрыть двери',()=>{stopEntry();if(shift.mode==='closed')shiftPanel()}));
- const [n,revenue,spent,used]=today(),tips=earnedToday();
+ const [n,revenue,spent,used]=today(),tips=earnedToday(),fees=club.today;
  panelRows([['Обслужено гостей',n],['Выручка',revenue+' сер.','profit'],['Закупки',(spent-repairToday())+' сер.','expense'],
   ...(repairToday()?[['Ремонт этажа',repairToday()+' сер.','expense']]:[]),
+  ...(fees?[['Клубные взносы','+'+fees+' сер.','profit']]:[]),
   ...(tips?[['Чаевые','+'+tips+' сер.','profit']]:[]),
-  ['Изменение кассы',signed(revenue+tips-spent)+' сер.'],['Прибыль от продаж',signed(revenue-used)+' сер.','profit'],['В кошельке',cash+' сер.']],details.split('\n\n').at(-1));
+  ['Изменение кассы',signed(revenue+tips+fees-spent)+' сер.'],['Прибыль от продаж',signed(revenue-used)+' сер.','profit'],['В кошельке',cash+' сер.']],details.split('\n\n').at(-1));
  if(due()||legacy.stage==='arrival'){
   $('#ok').textContent='Вернуться в зал · Стук в дверь';
   $('#ok').onclick=()=>{dlg.close();if(!inside)changeScene(true);else if(upper)enterFloor(0)};

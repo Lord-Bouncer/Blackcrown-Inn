@@ -124,6 +124,7 @@ function companion(){
   pending?'Встреча назначена. Закрой двери после 18:00 и дождись ухода гостей.':
   legacy.path?'— Слушаю тебя, хозяин.':'— Ты уже решил, что делать с клубом?';
  const choices=[];
+ if(legacy.stage==='done')choices.push(['Книга клуба',clubPanel]);
  if(legacy.stage!=='done')choices.push(legacy.path?[titlesByPath[legacy.path],assignment]:['Обсудить будущее таверны',decision]);
  if(evening())choices.push(['Поговорить наедине',privateTalk]);
  choices.push(['В зал',null]);

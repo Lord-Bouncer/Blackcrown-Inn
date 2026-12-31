@@ -27,12 +27,13 @@ function accounts(d){
  return {income,expenses:expenses+furnishingCost(d.furniture)+(d.build?.paid||0)};
 }
 function gameData(){
- return {version:9,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:10,...(testing?{grant}:{}),club,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
  const q=beforeDistrict(data);
  const d=q?.version===7?{...q,version:8,district:{tips:0,done:[]}}:q;
- return d?.version===8?{...d,version:9,legacy:blankLegacy()}:d;
+ const old=d?.version===8?{...d,version:9,legacy:blankLegacy()}:d;
+ return old?.version===9?{...old,version:10,club:blankClub()}:old;
 }
 function beforeDistrict(data){
  const d=beforeExpansion(data);
@@ -93,7 +94,7 @@ function legacySave(d){
 function valid(data){
  const d=upgrade(data);
  const item=i=>Number.isInteger(i)&&i>=0&&i<36;
- if(!d||d.version!==9||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
+ if(!d||d.version!==10||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
   !Number.isSafeInteger(d.cash)||d.cash<0||!Number.isSafeInteger(d.served)||d.served<0||d.served>1e9||
   !Array.isArray(d.sales)||d.sales.length!==36||d.sales.some(n=>!Number.isInteger(n)||n<0)||
   d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>24||!d.stock.every(item)||
@@ -108,25 +109,26 @@ function valid(data){
   !Number.isFinite(g.departure)||g.departure>limit||(paid(g)&&(!d.sales[g.item]||g.departure<=0))))return false;
  if(d.tables.filter(cooked).length>1||d.tables.filter(paid).length>d.served)return false;
  const {income,expenses}=accounts(d);
- return validShift(d)&&validLegacy(d)&&validDistrict(d)&&d.cash===(d.task>=2?10:0)-(d.task>=3?5:0)+income+d.district.tips-expenses;
+ if(testing?!Number.isSafeInteger(d.grant)||d.grant<0:d.grant!==undefined)return false;
+ return validShift(d)&&validLegacy(d)&&validDistrict(d)&&validClub(d)&&d.cash===(d.grant||0)+d.club.coins+(d.task>=2?10:0)-(d.task>=3?5:0)+income+d.district.tips-expenses;
 }
 let protectSave=false;
 function saveGame(){
  if(!ready||protectSave)return;
  const data=gameData();
  try{
-  localStorage.setItem(saveKey,JSON.stringify(data));
+  writeSlot(data);
   saved=true;
  }catch{saved=false}
  $('#warning').hidden=saved;
 }
 function restore(){
  try{
-  const data=JSON.parse(localStorage.getItem(saveKey));
+  const data=JSON.parse(readSlot());
   if(!data)return;
   if(!valid(data))throw Error();
   const d=upgrade(data);
-  ({legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  ({grant=0,club,legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
   installLayout();
   setLevel(renovated()?2:task===5?1:0);
   if(d.inside)changeScene(true);
@@ -335,6 +337,8 @@ function openLedger(){
  if(task>=3)rows.push(['Ремонт','−5 сер.','expense']);
  if(task===5){
   rows.push(['Выручка','+'+income+' сер.','profit'],['Закупки','−'+(expenses-(build?.paid||0))+' сер.','expense']);
+  if(testing&&grant)rows.push(['Тестовые деньги','+'+grant+' сер.']);
+  if(club.coins)rows.push(['Клубные взносы','+'+club.coins+' сер.','profit']);
   if(district.tips)rows.push(['Чаевые','+'+district.tips+' сер.','profit']);
   if(build)rows.push(['Ремонт этажа','−'+build.paid+' сер.','expense']);
   if(furniture.length)rows.push(['Из них мебель',furnishingCost(furniture)+' сер.']);
@@ -376,19 +380,23 @@ function openLedger(){
  }
 }
 $('#ledger').onclick=()=>{openLedger();if(inside&&served&&upper!==1)extraAction(upper?'Мебель для комнаты':'Мебель для зала',()=>shop());
+ if(inside&&!upper&&legacy.stage==='done')extraAction('Книга клуба',clubPanel);
  if(inside&&!upper&&met())extraAction('Веспера · '+(titlesByPath[legacy.path]||'Наследие дяди'),companion);
  if(inside&&!upper&&served>=3)extraAction('Гости квартала',notices);
  if(upper)extraAction('Назначение комнаты',roomPanel);
  if(inside&&served&&!upper)extraAction(renovated()?'Подняться наверх':build?'Ремонт · '+remaining():'Смета Рудда',()=>renovated()?goHall(6):estimate());
  if(task===5)extraAction('Отчёт за день',shiftPanel)};
 $('#guide').onclick=()=>{
+ if(testing)return cheatPanel();
  popup('Blackcrown Inn','Управление',upper?'Коснись двери для перехода. Выбери назначение комнаты через книгу хозяина. Переноси вещи между этажами через хранение. Для подачи блюда спустись в зал.':inside?
  'Коснись пола, чтобы пройти. В ларе справа покупай продукты и напитки. У очага выбери стол. Отнеси блюдо гостю с тем же номером. Бром сам подаст напитки. «Дуэт» даёт два разных заказа. Часы вверху открывают отчёт и управление сменой. Запас виден в кошельке. После первой продажи у Брома можно менять поставщика и цены. Мебель продаётся через кошелёк после первой продажи. После трёх продаж коснись записок слева от фонаря для особых заказов.':
  'Коснись земли, чтобы идти. Нажми на предмет, и герой сам подойдёт. Золотой ромб показывает цель. Нажми на кошелёк, чтобы открыть книгу хозяина.',
  hints?'Скрыть метки':'Показать метки',()=>{hints=!hints;saveGame()});
+ extraAction('Читы · Тестовая копия',cheatPanel);
  $('#reset').hidden=false;$('#files').hidden=false;
 };
 $('#reset').onclick=()=>{
+ if(testing)return;
  dlg.close();
  popup('Новая игра','Начать заново?','Сохранение в этом браузере будет удалено. Герой снова окажется у ворот.','Удалить прогресс',()=>{
   try{localStorage.removeItem(saveKey)}catch{}
@@ -397,6 +405,7 @@ $('#reset').onclick=()=>{
  $('#back').textContent='Отмена';
 };
 $('#backup').onclick=()=>{
+ if(testing)return;
  const link=document.createElement('a');
  link.href=URL.createObjectURL(new Blob([JSON.stringify(gameData())],{type:'application/json'}));
  link.download='Blackcrown-Inn.json';link.click();
@@ -405,7 +414,7 @@ $('#backup').onclick=()=>{
 $('#restore').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{
  const file=e.target.files[0];e.target.value='';
- if(!file)return;
+ if(testing||!file)return;
  try{
   if(file.size>8192)throw Error();
   const data=JSON.parse(await file.text());
@@ -413,7 +422,7 @@ $('#file').onchange=async e=>{
   dlg.close();
   popup('Сохранение','Загрузить игру?','В файле '+data.cash+' сер., заказов выполнено — '+data.served+'. Текущая игра будет заменена.', 'Загрузить',()=>{
    try{
-    localStorage.setItem(saveKey,JSON.stringify(data));
+    writeSlot(data);
     ready=false;location.reload();
    }catch{popup('Сохранение','Не удалось загрузить','Проверь, разрешено ли браузеру хранить данные.') }
   });
