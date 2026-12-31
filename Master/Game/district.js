@@ -110,7 +110,7 @@ function refreshNotices(){
 // Sign, animated fire, gently drifting steam and meal service.
 function drawBoard(){
  if(served<3)return;
- ctx.save();ctx.translate(88,78);
+ ctx.save();ctx.translate(94,71);ctx.scale(.8,.72);
  ctx.fillStyle='#28160d';ctx.fillRect(-6,-5,80,54);
  ctx.drawImage(roomImages[0],210,834,230,92,-3,-2,74,47);
  for(let i=0;i<3;i++){

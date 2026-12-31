@@ -1,7 +1,7 @@
 // The visual tier can be previewed independently of the campaign, only in a test slot.
 const interiorAtlas=loadImage('../Art/Hall/Interiors.png'),workAtlas=loadImage('../Art/Hall/Brom-work.png');
 const trinkets=loadImage('../Art/Hall/Trinkets.png');
-const newInterior=()=>({preview:0,spent:0,sold:0,gifts:[],pieces:[]});
+const newInterior=()=>({placement:2,preview:0,spent:0,sold:0,gifts:[],pieces:[]});
 let interior=newInterior(),arranging=null;
 const tier=()=>testing&&interior.preview||level+1;
 const cuts=[
@@ -15,52 +15,67 @@ function art(c,id,x,y,w,h){
  const rect=cuts[id]||[(id%4)*img.width/4,Math.floor((id-16)/4)*img.height/4,img.width/4,img.height/4];
  c.drawImage(img,...rect,Math.round(x-w/2),Math.round(y-h/2),w,h);
 }
-function bottle(c,x,y,j,fine){
- const dark=['#244d3b','#7a2825','#936025','#2c5361'][j%4],h=[17,22,18,20][j%4];
- c.save();c.translate(x,y);
- c.fillStyle='#190f0c';c.fillRect(-6,-h+6,12,h-5);c.fillRect(-3,-h,6,9);
- c.fillStyle=dark;c.fillRect(-4,-h+7,8,h-8);c.fillRect(-2,-h,4,9);
- c.fillStyle=fine?'#f7ce68':'#be8e58';c.fillRect(-3,-h-1,6,3);c.fillRect(-4,-9,8,5);
- c.fillStyle='#fff9ce88';c.fillRect(-3,-h+7,2,6);c.restore();
+// Cache shaded glass at the native 2x resolution of the stage.
+const glassCache=new Map();
+function bottle(c,x,y,j,fine,height=21){
+ const k=j%4,key=k+(fine?4:0);
+ if(!glassCache.has(key)){
+  const glass=document.createElement('canvas');glass.width=28;glass.height=42;
+  const g=glass.getContext('2d'),h=[32,39,35,37][k],top=41-h;
+  const grad=g.createLinearGradient(4,0,24,0);
+  grad.addColorStop(0,'#1b100d');grad.addColorStop(.35,['#547742','#98382b','#c37c2f','#497176'][k]);grad.addColorStop(1,'#180f0a');
+  g.beginPath();g.moveTo(10,top);g.lineTo(10,top+9);g.quadraticCurveTo(4,top+12,4,top+17);
+  g.lineTo(4,38);g.lineTo(7,40);g.lineTo(21,40);g.lineTo(24,38);g.lineTo(24,top+17);
+  g.quadraticCurveTo(24,top+12,18,top+9);g.lineTo(18,top);g.closePath();
+  g.fillStyle=grad;g.fill();g.strokeStyle='#190e09';g.lineWidth=2;g.stroke();
+  g.fillStyle='#88502c';g.fillRect(9,top,10,5);g.fillStyle=fine?'#ebb75d':'#be9258';g.fillRect(9,top,10,2);
+  if(k!==2){g.fillStyle='#d5b67e';g.fillRect(7,26,14,8);g.fillStyle='#6b331b';g.fillRect(11,28,6,3)}
+  g.fillStyle='#ffedbd88';g.fillRect(8,top+15,2,6);g.fillRect(11,top+12,3,2);
+  glassCache.set(key,glass);
+ }
+ c.drawImage(glassCache.get(key),x-6,y-height,12,height);
 }
 function drawBackBar(now){
  const t=tier();
  if(t===1)return prop(5,74,128,106);
  const id=t===2?4:t<=4?5:t<=6?6:7;
- const w=[0,0,131,157,171,180,185,194,201][t],h=[0,0,45,91,96,109,117,127,136][t];
- const base=227;
- const ys=[[.21],[.5,.77],[.415,.592,.78],[.405,.575,.737]][id-4];
+ const w=[0,0,131,157,166,172,178,183,187][t],h=[0,0,44,91,96,109,113,117,120][t];
+ const base=t===2?186:227;
+ const ys=[[.20],[.50,.77],[.415,.592,.78],[.405,.575,.737]][id-4];
  const count=store.cups.length+stock.length+tables.filter(Boolean).reduce((a,g)=>a+covers(g),0)+(atBar()?barSeats():0);
  const fine=shift.vendor||store.cups.some(i=>menu(i).vendor);
- const cols=Math.floor((w-32)/16),limit=Math.min(cols*ys.length,count===0?0:Math.ceil(cols*ys.length*Math.min(1,.17+count/12)));
+ const cols=Math.floor((w-48)/15),limit=Math.min(cols*ys.length,count===0?0:Math.ceil(cols*ys.length*Math.min(1,.17+count/12)));
+ if(t>=3)ctx.drawImage(detailsArt,480,733,755,456,148-w/2+9,base-23,w-18,53);
  art(ctx,id,148,base-h/2,w,h);
  for(let j=0;j<limit;j++){
   const row=ys.length-1-Math.floor(j/cols);
-  bottle(ctx,Math.round(148+(j%cols-(cols-1)/2)*16),Math.round(base-h+h*ys[row]),j+2,fine);
+  bottle(ctx,Math.round(148+(j%cols-(cols-1)/2)*15),Math.round(base-h+h*ys[row]),j+2,fine,id>=6?17:20);
  }
- if(t>=3)art(ctx,21,76,237,58,50);
- if(t>=5){art(ctx,11,232,146,23,39);glow(232,150,44,.3)}
- if(t>=6)art(ctx,21,211,235,60,52);
- if(t===8){art(ctx,9,202,87,33,45);glow(149,164,108,.12)}
+ if(t>=3&&!met()){
+  ctx.save();ctx.shadowColor='#160b07';ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+  art(ctx,21,94,239,43,41);ctx.restore();
+ }
+ if(t>=5)glow(193,93,67,.19);
+ if(t>=7)glow(145,163,91,.12);
+ if(t===8){
+  for(const a of [67,229]){
+   art(ctx,11,a,163,20,34);glow(a,166,35,.27);
+  }
+ }
 }
 function drawCounter(now){
  const t=tier();
  if(t===1)return prop(1,63,254,178);
  const id=t<4?1:t<7?2:3;
  const w=t===2?179:t===3?192:208;
- if(t>=4){
-  ctx.save();ctx.translate(241,246);ctx.rotate(-Math.PI/2);
-  art(ctx,id,0,0,102,36);ctx.restore();
- }
+ ctx.save();ctx.shadowColor='#130905aa';ctx.shadowBlur=7;ctx.shadowOffsetY=5;
+ if(t>=4)ctx.drawImage(detailsArt,155,640,198,590,219,206,35,96);
  art(ctx,id,151,287,w,t===2?60:68);
- if(t>=3){
-  for(const a of [68,224]){
-   ctx.fillStyle=t>=5?'#c89547':'#624124';ctx.fillRect(a,256,2,55);
-   ctx.fillStyle='#edc781';ctx.fillRect(a-1,283,4,4);
-  }
+ ctx.restore();
+ if(t>=5&&!atBar()){
+  candle(116,267,1,now);
+  if(t>=6){bottle(ctx,222,266,2,true);bottle(ctx,208,266,1,true)}
  }
- if(t>=5){art(ctx,24,64,245,21,33);glow(64,231,32,.32)}
- if(t>=6){bottle(ctx,238,266,2,true);bottle(ctx,224,266,1,true)}
 }
 function mantel(now){
  const t=tier();
@@ -71,23 +86,14 @@ function mantel(now){
    art(ctx,24,a,125,24,34);glow(a,114,34,.28);
   }
  }
- if(t>=5)art(ctx,t<7?16:9,312,104,46,57);
- if(t>=6){
-  for(const x of [259,362]){
-   ctx.fillStyle='#382722';ctx.fillRect(x-4,151,9,78);
-   ctx.fillStyle='#976639';ctx.fillRect(x-2,151,3,78);
-   ctx.fillStyle='#d5aa62';for(const y of [152,215,225])ctx.fillRect(x-6,y,13,3);
-  }
- }
- if(t===8)art(ctx,29,312,79,34,25);
+ if(t>=5&&!interior.pieces.some(p=>p.a!==null&&ornaments[p.id][2]==='wall'&&overlap(wallRect(p),[286,338,62,136])))
+  art(ctx,t<7?16:9,312,96,46,57);
 }
 function potSign(){
- ctx.save();ctx.translate(26,303);
- ctx.fillStyle='#20120d';ctx.fillRect(-20,-17,40,33);
- ctx.fillStyle='#794927';ctx.fillRect(-18,-15,36,29);
- ctx.fillStyle='#52341f';ctx.fillRect(-16,-12,32,24);
- ctx.fillStyle='#e7bb72';ctx.fillRect(-11,-4,22,3);ctx.fillRect(-9,0,18,6);ctx.fillRect(-6,6,12,2);
- ctx.fillRect(-4,-8,8,2);ctx.restore();
+ ctx.save();ctx.translate(23,290);
+ ctx.drawImage(detailsArt,501,769,686,259,-16,-11,32,22);
+ ctx.fillStyle='#e3bd78';ctx.fillRect(-8,-3,16,2);ctx.fillRect(-6,0,12,4);ctx.fillRect(-4,4,8,1);
+ ctx.fillRect(-2,-6,4,2);ctx.restore();
 }
 function styleMenu(){
  if(!testing)return;
@@ -99,9 +105,15 @@ function styleMenu(){
 }
 const rightRow=[{id:3,u:398,v:560,r:0},{id:8,u:398,v:464,r:0},{id:9,u:398,v:652,r:0}];
 function fiveTablesDemo(d){
+ d.x=312;d.y=690;
  d.furniture=rightRow.map(p=>({...p}));
  d.tables=[0,4,8,0,4].map((item,i)=>({kind:i%3,item,party:i>=2?2:4,state:'waiting',invited:false,arrivedAt:Date.now()-6000,departure:0}));
  d.bar={day:1,start:Date.now()-6000,item:3,guests:4,paid:4,income:12,cost:8};
+}
+function clearFloorConflicts(){
+ for(const p of interior.pieces){
+  if(p.a!==null&&ornaments[p.id][2]==='floor'&&designError(p))p.a=null;
+ }
 }
 function wallLayout(){
  if(tables.some(Boolean)||sitting||atBar())return popup('Планировка','Зал занят','Дождись ухода гостей и встань со стула.');
@@ -109,7 +121,7 @@ function wallLayout(){
  const check=solve([...originalTables(),...items]);
  if(check.error)return popup('Планировка','Не хватает места',check.error+'. Освободи участок вдоль стен.');
  popup('Бесплатно','Столы вдоль стен','Два больших стола встанут у левой стены, купленные малые — справа. Прочая мебель останется на месте.','Расставить',()=>{
-  starters=originalTables();furniture=items;installLayout();path=[];dest=null;
+  starters=originalTables();furniture=items;installLayout();clearFloorConflicts();path=[];dest=null;
   x=364;y=680;goal();saveGame();
  });
 }
@@ -117,21 +129,21 @@ function wallLayout(){
 // A decoration uses an anchor in its own layer. Table decorations move with their table.
 const ornaments=[
  ['Настенный фонарь',11,'wall',24,42,4],['Светильник',24,'table',21,30,3],
- ['Горное озеро',10,'wall',58,48,9],['Ковёр',12,'rug',110,72,8],['Оленьи рога',8,'wall',52,52,7],
- ['Знамя ворона',9,'wall',43,62,12],['Бочки',21,'floor',54,49,7],['Кованая люстра',15,'ceiling',71,74,14],
+ ['Горное озеро',10,'wall',58,48,9],['Ковёр',12,'rug',88,124,8],['Оленьи рога',8,'wall',52,52,7],
+ ['Знамя ворона',9,'wall',43,62,12],['Бочки',21,'floor',54,49,7],['Кованая люстра',15,'ceiling',52,55,14],
  ['Доспехи',13,'floor',38,75,18],['Комнатный лавр',14,'floor',43,43,4],['Герб',16,'wall',46,46,9],
  ['Карта королевства',17,'wall',55,46,8],['Часы',18,'wall',35,53,8],['Книжная полка',19,'wall',60,47,7],
  ['Медвежья шкура',20,'rug',110,94,12],['Бронзовый ворон',22,'floor',38,54,10],['Сундук',23,'floor',54,44,9],
  ['Ваза',25,'table',22,28,4],['Фрукты',26,'table',32,24,3],['Сухие травы',27,'ceiling',29,41,3],
  ['Скатерть',32,'cloth',108,34,6],['Пара бутылок',33,'table',26,28,5],['Дубовая скамья',31,'bench',115,42,7],
  ['Первый серебряник',34,'wall',36,36,0],['Портрет дяди',28,'wall',52,58,0],['Кружка Брома',35,'table',26,29,0],
- ['Эльфийский гобелен',9,'wall',49,75,0],['Королевская грамота',30,'wall',45,52,0],
+ ['Эльфийский гобелен',9,'wall',43,62,0],['Королевская грамота',30,'wall',45,52,0],
  ['Обсидиановая корона',29,'table',34,30,0],['Карта переправ',17,'wall',52,46,0],
  ['Свеча',36,'table',16,26,2],['Настенный подсвечник',24,'wall',32,44,6],['Фамильный ворон',22,'table',27,31,0]
 ];
-const gifts=[[],[],[[0,193,96],[30,0]],[[2,232,85],[3,290,538],[4,314,79]],
- [[5,372,89],[31,55,110],[6,55,411]],[[7,258,55],[11,440,84],[3,290,417]],
- [[8,461,296],[9,460,701],[20,0]],[[10,59,80],[17,1],[19,360,61]],[[32,1],[15,49,698],[20,1]]];
+const gifts=[[],[],[[0,193,84],[30,0]],[[2],[3,294,543],[4,312,88]],
+ [[5,233,78],[31],[6]],[[7,119,34],[11],[3]],
+ [[8],[9,451,680],[20,0]],[[10],[17,1],[19]],[[32],[15,51,682],[20,1]]];
 const slots=['wall','table','rug','ceiling','floor','cloth','bench'];
 const mounted=type=>['table','cloth','bench'].includes(type);
 function validInterior(d){
@@ -144,6 +156,18 @@ function validInterior(d){
 }
 function syncGifts(){
  if(task!==5)return;
+ // Revalidate legacy placements once, retaining ownership and sales history.
+ if(interior.placement!==2){
+  interior.placement=2;
+  for(const p of interior.pieces){
+   if(p.a===null)continue;
+   if(p.id===0&&p.a===193&&p.b===96)p.b=84;
+   if(p.id===7&&p.a===258&&p.b===55){p.a=119;p.b=34}
+   if(p.id===3&&p.a===290&&p.b===538){p.a=294;p.b=543}
+   if(p.id===4&&p.a===314&&p.b===79){p.a=312;p.b=88}
+   if(designError(p))p.a=null;
+  }
+ }
  const add=(key,id,a=null,b=0)=>{
   if(interior.gifts.includes(key))return;
   interior.gifts.push(key);
@@ -174,11 +198,16 @@ function designError(p){
  }
  const rect=wallRect(p),[l,r,t,b]=rect;
  if(l<16||r>496||t<0||b>718)return 'За границей зала';
- if(type==='wall'&&(r>383||b>165||t<45||overlap(rect,[78,165,73,125])||overlap(rect,[61,220,137,231])||overlap(rect,[255,370,119,237])))return 'Выбери свободный участок стены';
- if(type==='ceiling'&&b>158)return 'Подвесь выше';
- if(type==='rug'&&t<250)return 'Выбери пол';
- if(type==='floor'&&(t<214||[...reserved,...[...starters,...furniture].filter(q=>!q.room&&q.u!==null).map(box)].some(q=>overlap(q,rect))))return 'Нужно свободное место на полу';
- if(interior.pieces.some(q=>q.a!==null&&q!==p&&q!==arranging?.original&&ornaments[q.id][2]===type&&overlap(rect,wallRect(q))))return 'Место занято';
+ const hanging=type==='wall'||type==='ceiling';
+ if(type==='wall'&&(l<57||r>369||t<46||b>118||overlap(rect,[76,166,65,112])||
+  overlap(rect,[54,245,110,232])||overlap(rect,[255,286,107,150])||overlap(rect,[338,370,107,150])))return 'Выбери свободный участок стены';
+ if(type==='ceiling'&&(l<54||r>370||b>95||t>30||overlap(rect,[76,166,65,112])))return 'Подвесь выше';
+ if(type==='rug'&&(t<321||l<27||r>485||overlap(rect,[0,60,258,434])))return 'Выбери свободный пол';
+ if(type==='floor'&&(t<365||overlap(rect,[242,367,372,717])||l<25||r>487||overlap(rect,[0,94,250,457])||[...reserved,...[...starters,...furniture].filter(q=>!q.room&&q.u!==null).map(box)].some(q=>overlap(q,rect))))return 'Нужно свободное место на полу';
+ if(interior.pieces.some(q=>{
+  const other=ornaments[q.id][2];
+  return q.a!==null&&q!==p&&q!==arranging?.original&&(other===type||hanging&&['wall','ceiling'].includes(other))&&overlap(rect,wallRect(q));
+ }))return 'Место занято';
  return '';
 }
 function ornament(c,id,x,y,w,h,r=0){
@@ -187,10 +216,12 @@ function ornament(c,id,x,y,w,h,r=0){
  if(type==='rug')c.rotate(r*Math.PI/2);
  else if(r%2)c.scale(-1,1);
  if(id===26)c.filter='hue-rotate(-48deg)';
- if(tile<32)art(c,tile,0,0,w,h);
+ if(tile===12){
+  c.save();c.rotate(Math.PI/2);art(c,12,0,0,h,w);c.restore();
+ }else if(tile<32)art(c,tile,0,0,w,h);
  if(tile===32){
-  c.fillStyle='#742d29';c.fillRect(-w/2,-h/2,w,h);c.fillStyle='#d5a35b';
-  for(let n of [-1,1])c.fillRect(n*w*.39,-h/2,2,h);
+  c.beginPath();c.moveTo(-w*.45,-h*.5);c.lineTo(w*.45,-h*.5);c.lineTo(w*.5,h*.48);c.lineTo(-w*.5,h*.48);c.closePath();c.clip();
+  art(c,12,0,0,w,h*1.6);c.fillStyle='#6a1e19a8';c.fillRect(-w*.35,-h/2,w*.7,h);
  }
  if(tile===33){bottle(c,-6,9,0,true);bottle(c,6,9,1,true)}
  if(tile===34){
@@ -200,7 +231,7 @@ function ornament(c,id,x,y,w,h,r=0){
   c.fillStyle='#564733';c.font='bold '+w*.4+'px Georgia';c.textAlign='center';c.fillText('I',0,w*.14);
  }
  if(tile===35)c.drawImage(plate(3),-w/2,-h/2,w,h);
- if(tile===36){c.fillStyle='#fff0c8';c.fillRect(-w*.14,-h*.2,w*.28,h*.6);c.fillStyle='#f69334';c.fillRect(-w*.1,-h*.42,w*.2,h*.2)}
+ if(tile===36){if(c===ctx)candle(0,11,1,performance.now());else art(c,24,0,0,w,h)}
  c.restore();
 }
 function drawPiece(p,layers){
@@ -210,7 +241,7 @@ function drawPiece(p,layers){
   const s=layout.points[p.a];if(!s)return;
   const {tx,ty,r,short}=s;
   if(type==='table'&&tables[p.a])return;
-  layers.push([ty+(type==='bench'?-46:26),()=>{
+  layers.push([ty+(type==='bench'?-46:type==='cloth'?26:26.1),()=>{
    ctx.save();ctx.translate(tx,ty);
    if(type==='bench'){
     if(r%2)ctx.rotate(Math.PI/2);
@@ -218,7 +249,7 @@ function drawPiece(p,layers){
    }else if(type==='cloth'){
     ctx.rotate(r*Math.PI/2);ornament(ctx,p.id,0,-10,w,h,p.r);
    }else{
-    ornament(ctx,p.id,0,-17-h/2,w,h,p.r);
+    ornament(ctx,p.id,0,-11-h/2,w,h,p.r);
     if([1,30].includes(p.id))glow(0,-17-h,30,.27);
    }
    ctx.restore();
@@ -228,7 +259,9 @@ function drawPiece(p,layers){
   ornament(ctx,p.id,p.a,p.b,w,h,p.r);
   if([0,7,31].includes(p.id))glow(p.a,p.b+6,53,.28);
  };
- if(type==='floor')layers.push([p.b+h/2,draw]);else draw();
+ if(type==='floor')layers.push([p.b+h/2,()=>{
+  ctx.save();ctx.shadowColor='#140b07';ctx.shadowBlur=8;ctx.shadowOffsetY=4;draw();ctx.restore();
+ }]);else draw();
 }
 function decorate(layers){
  for(const p of interior.pieces)if(p!==arranging?.original)drawPiece(p,layers);
@@ -281,7 +314,7 @@ function beginDesign(p){
  arranging={...p,original:p};dest=null;path=[];
  if(p.a===null){
   arranging.a=mounted(type)?0:260;
-  arranging.b=mounted(type)?0:type==='wall'?89:type==='ceiling'?60:490;
+  arranging.b=mounted(type)?0:type==='wall'?89:type==='ceiling'?38:490;
  }
  $('main').classList.add('arranging');$('#styling').hidden=false;
  $('#guide').disabled=$('#bio').disabled=$('#clock').disabled=true;

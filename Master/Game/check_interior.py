@@ -43,6 +43,7 @@ with sync_playwright() as pw:
    if w!=390 and i!=8:continue
    levels();click('Интерьер · I–VIII');load(name);snap(f'look{i}')
    assert js('tier()')==i
+   assert js("document.querySelector('#goal').getBoundingClientRect().bottom<=map.getBoundingClientRect().top+1&&document.body.scrollHeight<=innerHeight+1")
    print(w,i,flush=True)
   assert js('tickets().length===5&&tables.reduce((n,g)=>n+covers(g),bar.paid)===18')
   assert js('tickets().every((t,i,ts)=>ts.every(r=>t===r||!overlap(t.rect,r.rect)))')

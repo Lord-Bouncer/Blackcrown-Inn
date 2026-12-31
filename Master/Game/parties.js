@@ -4,7 +4,7 @@ const covers=g=>g?.party||1;
 const emptyBar=()=>({day:0,start:0,item:0,guests:0,paid:0,income:0,cost:0});
 let bar=emptyBar();
 const barSeats=()=>tier()>=4?4:3;
-const barX=j=>barSeats()===4?83+j*46:98+j*54;
+const barX=j=>barSeats()===4?84+j*44:102+j*49;
 const atBar=(now=Date.now())=>bar.day===shift.day&&bar.day>0&&now<bar.start+30500+(barSeats()-1)*600;
 function validParties(d){
  const b=d.bar??emptyBar(), seats=d.interior?.preview>=4?4:3;

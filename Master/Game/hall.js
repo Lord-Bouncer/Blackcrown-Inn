@@ -81,7 +81,7 @@ function hallAction(i,orderGuest){
 $('#seat').onclick=()=>inKitchen?kitchenGo(tables.some(waiting)?1:tables.some(cooked)?3:4):upper?roomPanel():sitting?sit(false):goHall(stools[targetTable()]);
 $('#leave').onclick=()=>inKitchen?kitchenGo(0):upper?upperTap(256,548):goHall(1);
 function marks(){
- const points=[[6,420,102],[2,150,196],[3,312,105],[4,426,300],[1,364,741]];
+ const points=[[6,420,102],[2,150,196],[3,312,157],[4,426,300],[1,364,741]];
  if(!sitting)layout.points.forEach(({sx,sy},i)=>{if(!tables[i])points.push([stools[i],sx,sy-31])});
  return points;
 }

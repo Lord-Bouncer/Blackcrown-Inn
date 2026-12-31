@@ -76,7 +76,7 @@ function kitchenSign(a,b,label){
  ctx.fillStyle='#ffe2a5';ctx.fillText(label,0,7);ctx.restore();
 }
 function drawKitchenDoor(){
- ctx.save();ctx.translate(46,262);ctx.scale(-1,1);
+ ctx.save();ctx.beginPath();ctx.moveTo(0,262);ctx.lineTo(14,262);ctx.lineTo(45,291);ctx.lineTo(45,394);ctx.lineTo(14,426);ctx.lineTo(0,426);ctx.closePath();ctx.clip();ctx.translate(46,262);ctx.scale(-1,1);
  ctx.drawImage(kitchenArt,931,499,93,376,0,0,46,164);ctx.restore();
  glow(21,359,54,.25);
 }

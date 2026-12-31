@@ -18,6 +18,8 @@ function drawBartender(now){
  const pouring=atBar(now)&&elapsed<3500+1400*barSeats();
  const arrival=tables.some(g=>g&&!paid(g)&&now>=g.arrivedAt&&now<g.arrivedAt+pour);
  let a=pouring?barX(Math.min(barSeats()-1,Math.max(0,(elapsed-3400)/1400))):151;
+ // His pouring hand extends to the right of his body, just inside the counter return.
+ if(pouring)a=Math.max(met()?131:84,Math.min(190,a-17));
  let pose=pouring?(elapsed<1300?2:elapsed<3300?3:-1):arrival?-1:
   time<4200?0:time<7000?1:time<9700?2:time<12500?3:time<17800?4:tables.some(Boolean)?5:0;
  if(pose===-1){ctx.drawImage(bartender,812,120,670,836,a-29,205,58,72);return}
@@ -25,7 +27,7 @@ function drawBartender(now){
  if(pose===1)a+=11*Math.sin(phase);
  const w=pose===3||pose===5?61:56;
  const h=pose===4?54:62;
- const b=pose===2?254:264;
+ const b=pose===2?254:pose===4?269:273;
  ctx.drawImage(workAtlas,pose%3*512,Math.floor(pose/3)*512,512,512,
   Math.round(a-w/2),Math.round(b-h+Math.sin(phase)*(pose===0?2:1)),w,h);
 }

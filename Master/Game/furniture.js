@@ -125,7 +125,7 @@ function endPlan(){
  $('main').classList.remove('placing');
  $('#tools').hidden=true;
  $('#guide').disabled=$('#bio').disabled=$('#clock').disabled=false;
- installLayout();goal();saveGame();
+ installLayout();clearFloorConflicts();goal();saveGame();
 }
 $('#cancelPiece').onclick=endPlan;
 $('#storePiece').onclick=()=>{
