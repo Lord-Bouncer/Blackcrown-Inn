@@ -18,7 +18,7 @@ function validShift(d){
 function totalsFor(d){
  const {income,expenses}=accounts(d);
  const used=d.sales.reduce((sum,n,i)=>sum+n*menu(i).cost,0);
- return [d.served,income,expenses,used];
+ return [d.served+(d.bar?.guests||0),income,expenses,used+(d.bar?.cost||0)];
 }
 function today(){
  return totalsFor(gameData()).map((n,i)=>n-shift.base[i]);
@@ -38,7 +38,7 @@ function displayClock(){
  $('#title').textContent=inKitchen?'Кухня':upper?upperName():inside?'Первый зал':titles[level];
 }
 function finishDay(){
- if(shift.mode!=='closing'||tables.some(Boolean))return;
+ if(shift.mode!=='closing'||tables.some(Boolean)||atBar())return;
  shift.mode='closed';
  shift.history.unshift([shift.day,...today(),earnedToday()]);
  shift.history.length=Math.min(shift.history.length,7);
@@ -81,8 +81,8 @@ function report([count,income,expense,used]){
 }
 function historyPanel(){
  const rows=shift.history.map(([day,n,revenue,spent,used,tips=0,fees=0])=>
-  'День '+day+'   ·   '+n+' зак.   ·   '+signed(revenue+tips+fees-spent)+'   ·   '+signed(revenue-used));
- popup('Книга хозяина','Последние смены','День   ·   Заказы   ·   Касса   ·   Прибыль\n\n'+rows.join('\n')+
+  'День '+day+'   ·   '+n+' чел.   ·   '+signed(revenue+tips+fees-spent)+'   ·   '+signed(revenue-used));
+ popup('Книга хозяина','Последние смены','День   ·   Гости   ·   Касса   ·   Прибыль\n\n'+rows.join('\n')+
   '\n\nКасса учитывает клубные взносы, чаевые, продукты, мебель и ремонт. Прибыль учитывает только стоимость проданных порций.','К смене',shiftPanel);
 }
 function shiftPanel(){

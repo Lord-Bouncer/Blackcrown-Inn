@@ -9,7 +9,7 @@ function kitchenWalk(a,b){
 function kitchenDoor(orderGuest){
  if(!served||!inHall()||entrance!==null)return;
  if(sitting)sit(false);
- const [u,v]=layout.sideDoor;
+ const [u,v]=atBar()?counterAisle():layout.sideDoor;
  path=route(u,v);dest={u,v,i:11,orderGuest};
 }
 function openSideDoor(orderGuest){
@@ -25,7 +25,7 @@ function enterKitchen(orderGuest){
 }
 function exitKitchen(){
  inKitchen=false;path=[];dest=null;
- [x,y]=layout.sideDoor;face=3;goal();saveGame();
+ [x,y]=atBar()?counterAisle():layout.sideDoor;face=3;goal();saveGame();
 }
 function kitchenGoal(){
  const count=tables.filter(cooked).length,pending=tables.filter(waiting).length;

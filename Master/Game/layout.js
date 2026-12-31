@@ -90,16 +90,26 @@ function solve(items,hero=null){
   const pose=tablePose(p),{sx,sy,tx,ty}=pose;
   const seat=near(sx,sy+22,52),service=near(tx,ty+28,76);
   if(!seat||!service)return {error:'Оставь проход к столу'};
+  const route=aisle(seat);
+  if(route.length<2)return {error:'Освободи вход'};
+  points[tableNo(p)]={...pose,seat:xy(seat),service:xy(service),route};
+ }
+ function aisle(seat){
   const route=[];
   for(let k=seat;k>0;k=prev[k]){
    const [a,b]=xy(k),last=route.at(-1),before=route.at(-2);
    if(before&&((before[0]===last[0]&&last[0]===a)||(before[1]===last[1]&&last[1]===b)))route.pop();
    route.push([a,b]);
   }
-  if(route.length<2)return {error:'Освободи вход'};
-  points[tableNo(p)]={...pose,seat:xy(seat),service:xy(service),route:route.reverse()};
+  return route.reverse();
  }
- return {points,mask,sideDoor:xy(near(124,368,600))};
+ const paths=new Map();
+ function approach(a,b){
+  const key=a+512*b;
+  if(!paths.has(key))paths.set(key,aisle(near(a,b,700)));
+  return paths.get(key);
+ }
+ return {points,mask,approach,sideDoor:xy(near(124,368,600))};
 }
 function installLayout(){
  layout=solve([...starters,...furniture]);
@@ -110,8 +120,8 @@ function installLayout(){
   aisles[i]=route;
  });
 }
-function seatLayer(layers,i,person,offset,eating=false){
- const {sx,sy,r}=layout.points[i];
+function seatLayer(layers,i,person,offset,eating=false,pose=layout.points[i]){
+ const {sx,sy,r}=pose;
  layers.push([sy+25,()=>{
   ctx.save();ctx.translate(sx,sy-59+offset);
   if(r===2)ctx.scale(-1,1);

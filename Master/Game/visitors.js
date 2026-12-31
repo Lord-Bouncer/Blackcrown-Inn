@@ -13,12 +13,12 @@ const travel=3200,settle=220,pour=1750;
 function entering(g,now=Date.now()){return !!g&&!paid(g)&&now<g.arrivedAt}
 function leaving(g,now=Date.now()){return paid(g)&&now>=g.departure-travel-settle}
 function drawBartender(now){
- const offering=tables.some(g=>g&&!paid(g)&&now>=g.arrivedAt&&now<g.arrivedAt+pour);
+ const serving=atBar(now)&&now-bar.start<7800;
+ const offering=serving||tables.some(g=>g&&!paid(g)&&now>=g.arrivedAt&&now<g.arrivedAt+pour);
  // Same anchor on the belt in both poses. Counter covers the lower body.
- ctx.drawImage(bartender,offering?812:76,120,670,836,122,209,58,72);
+ ctx.drawImage(bartender,offering?812:76,120,670,836,serving?Math.round(68+54*Math.min(2,Math.max(0,(now-bar.start-3500)/1400))):122,209,58,72);
 }
-function walkPosition(elapsed,reverse,i){
- const aisle=aisles[i];
+function walkPosition(elapsed,reverse,i,aisle=aisles[i]){
  const path=reverse?[...aisle].reverse():aisle;
  const length=path.slice(1).reduce((sum,[a,b],k)=>sum+Math.hypot(a-path[k][0],b-path[k][1]),0);
  let distance=Math.min(1,Math.max(0,elapsed/travel))*length;

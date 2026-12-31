@@ -18,7 +18,7 @@ function validDistrict(d){
  const q=d.district;
  if(!q||!Number.isSafeInteger(q.tips)||q.tips<0||q.tips%gratuity||q.tips>gratuity*Math.max(0,d.served-3)||
     !Array.isArray(q.done)||new Set(q.done).size!==q.done.length||!q.done.every(k=>[3,4,5].includes(k))||
-    q.done.length>d.served-d.shift.base[0]||q.done.length*gratuity>q.tips||q.tips>gratuity*(3*(d.shift.day-1)+q.done.length))return false;
+    q.done.length>d.served+(d.bar?.guests||0)-(d.bar?.day===d.shift.day?d.bar.paid:0)-d.shift.base[0]||q.done.length*gratuity>q.tips||q.tips>gratuity*(3*(d.shift.day-1)+q.done.length))return false;
  const seen=new Set();
  for(const g of d.tables){
   if(!g||g.invited===undefined||g.invited===false)continue;
@@ -30,7 +30,7 @@ function validDistrict(d){
 }
 function freeSeat(){return tables.findIndex((g,k)=>!g&&!(sitting&&chair===k))}
 function doorwayBusy(now){
- return tables.some(g=>entering(g,now)||paid(g)&&g.departure-now<2*travel+settle);
+ return (atBar(now)&&(now-bar.start<4300||now-bar.start>24300))||tables.some(g=>entering(g,now)||paid(g)&&g.departure-now<2*travel+settle);
 }
 function admit(index,kind,item,now,invited=false){
  tables[index]={item,kind,state:'waiting',invited,arrivedAt:now+travel+settle,departure:0};

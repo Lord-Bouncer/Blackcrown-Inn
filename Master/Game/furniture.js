@@ -60,11 +60,13 @@ function shop(owned=false){
  if(owned&&!entries.length)$('#speech').textContent='Купленные вещи появятся здесь.';
 }
 function evaluatePlan(){
+ if(!upper&&(tables.some(g=>g?.party)||atBar())){plan.error="Дождись ухода компании";return}
  const items=[...starters,...furniture];
  items[plan.index<0?items.length:plan.index]=plan;
  plan.error=upper?chamberCheck(items,[x,y]):solve(items,sitting?null:[x,y]).error;
 }
 function previewPiece(id,index){
+ if(!upper&&(tables.some(g=>g?.party)||atBar()))return popup("Мебель","В зале компания","Перестановка доступна после ухода компании.");
  if(isTable(id)){
   const n=tableNo({id});
   if(tables[n]||sitting&&chair===n)return shop(true);

@@ -51,7 +51,7 @@ function goHall(i,a,b,orderGuest){
  }
  const k=stools.indexOf(i);
  if(k>=0&&tables[k])i=desks[k];
- const [u,v]=i>=0?hallSpots[i].slice(3,5):[a,b];
+ const [u,v]=i===2&&atBar()?layout.approach(244,396).at(-1):i>=0?hallSpots[i].slice(3,5):[a,b];
  path=route(u,v);
  dest={i,u,v,orderGuest};
 }
@@ -86,6 +86,8 @@ function marks(){
  return points;
 }
 function hallTarget(a,b,hit){
+ if(atBar()&&a>69&&a<236&&b>277&&b<367)return 2;
+ for(const [i,g] of tables.entries())if(g?.party&&partySeats(i).some(([u,v])=>Math.abs(a-u)<24&&b>v-58&&b<v+20))return desks[i];
  if(hints){
   const marker=marks().find(([,u,v])=>Math.hypot(a-u,b-v)<24);
   if(marker)return marker[0];
@@ -137,6 +139,8 @@ function drawHall(now){
  ];
  addFurniture(layers);drawElf(layers,now);
  tableService(layers,time,now);
+ barGuests(layers,time);
+ tables.forEach((g,i)=>{if(g?.party)addParty(layers,g,i,time)});
  tables.forEach((g,i)=>{if(g)addVisitor(layers,time,g,i)});
  if(sitting){
   const progress=Math.max(0,Math.min(1,(now-seatTime)/190));

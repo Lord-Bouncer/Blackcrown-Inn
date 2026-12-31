@@ -23,11 +23,11 @@ function accounts(d){
   expenses+=n*menu(i).cost;
  });
  for(const i of d.stock)expenses+=menu(i).cost;
- for(const g of d.tables)if(g&&!paid(g))expenses+=menu(g.item).cost;
- return {income,expenses:expenses+storedCost(d.store)+furnishingCost(d.furniture)+(d.build?.paid||0)};
+ for(const g of d.tables)if(g&&!paid(g))expenses+=covers(g)*menu(g.item).cost;
+ return {income:income+(d.bar?.income||0),expenses:expenses+(d.bar?.cost||0)+storedCost(d.store)+furnishingCost(d.furniture)+(d.build?.paid||0)};
 }
 function gameData(){
- return {version:12,kitchenOpen,inKitchen,store,...(testing?{grant}:{}),club,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:12,bar,kitchenOpen,inKitchen,store,...(testing?{grant}:{}),club,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
  const q=beforeDistrict(data);
@@ -114,7 +114,7 @@ function valid(data){
   !validStore(d)||(!d.kitchenOpen&&d.tables.filter(cooked).length>1)||d.tables.filter(paid).length>d.served)return false;
  const {income,expenses}=accounts(d);
  if(testing?!Number.isSafeInteger(d.grant)||d.grant<0:d.grant!==undefined)return false;
- return validShift(d)&&validLegacy(d)&&validDistrict(d)&&validClub(d)&&d.cash===(d.grant||0)+d.club.coins+(d.task>=2?10:0)-(d.task>=3?5:0)+income+d.district.tips-expenses;
+ return validShift(d)&&validParties(d)&&validLegacy(d)&&validDistrict(d)&&validClub(d)&&d.cash===(d.grant||0)+d.club.coins+(d.task>=2?10:0)-(d.task>=3?5:0)+income+d.district.tips-expenses;
 }
 let protectSave=false;
 function saveGame(){
@@ -132,7 +132,7 @@ function restore(){
   if(!data)return;
   if(!valid(data))throw Error();
   const d=upgrade(data);
-  ({grant=0,kitchenOpen,store,club,legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  ({bar=emptyBar(),grant=0,kitchenOpen,store,club,legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
   installLayout();
   setLevel(renovated()?2:task===5?1:0);
   if(d.inside)changeScene(true);
@@ -161,19 +161,22 @@ function serviceGoal(){
  if(shift.mode==='closed')return 'Нажми на часы · Итоги дня';
  if(sitting)return 'Коснись пола, чтобы встать';
  const i=targetTable(),g=tables[i];
+ if(!g&&atBar())return bar.paid===3?'Бром получил оплату за три кружки':'Бром подаёт сидр · '+bar.paid+' из 3';
  if(!g&&portions()&&rationed())return 'Лимит смены · Измени в ларе или закрой день';
  if(!g&&shelves()&&!available())return store.cups.length?'Ларь · Не хватает продуктов':'Ларь · Нужны напитки';
  if(!g)return served?'Выбери меню в ларе':'Открой ларь справа от очага';
  if(cooked(g))return 'Отнеси '+menu(g.item).food.acc+' · Стол '+(i+1);
+ if(entering(g)&&g.party)return 'Компания идёт к столу '+(i+1);
  if(entering(g))return 'Гость идёт к столу '+(i+1);
  if(tables.filter(waiting).length===3)return 'Три заказа · Коснись метки блюда';
  if(waiting(g))return tables.filter(waiting).length>1?'Два заказа · Коснись метки блюда':'Приготовь '+menu(g.item).food.acc+(kitchenOpen?' на кухне':' у очага');
- return leaving(g)?'Гость уходит':'Заказ оплачен · +'+(menu(g.item).total+(g.invited?gratuity:0))+' сер.';
+ return leaving(g)?'Гость уходит':'Заказ оплачен · +'+(covers(g)*menu(g.item).total+(g.invited?gratuity:0))+' сер.';
 }
 // Only one visitor uses the doorway at a time. Stock is reserved on entry.
 function updateService(){
  const now=Date.now();
  let changed=false;
+ updateBar(now);
  tables.forEach((g,i)=>{
   if(paid(g)&&now>=g.departure){tables[i]=null;changed=true}
  });
@@ -191,7 +194,7 @@ function updateService(){
   }
   changed=true;
  }
- const phase=tables.map(g=>entering(g)?'in':leaving(g)?'out':g?.state).join('|');
+ const phase=(atBar(now)?'bar':'')+tables.map(g=>entering(g)?'in':leaving(g)?'out':g?.state).join('|');
  if(changed||phase!==lastPhase){lastPhase=phase;goal()}
  if(changed)saveGame();
  if(dlg.open&&dlg.querySelector('.requests')&&now-lastBoardRefresh>300){lastBoardRefresh=now;refreshNotices()}
@@ -262,11 +265,11 @@ function cook(preferred){
  if(!pending.length)return popup('Кухня',inKitchen?'Плита':'Очаг',available()?(rationed()&&!stock.length?'Лимит выдачи на сегодня исчерпан. Измени его в ларе или закрой смену.':'Ждём нового гостя.'):inKitchen?'Пока нет заказов. Припасы на полках слева.':'Новых заказов нет. Припасы можно купить в ларе справа.');
  let g=pending.includes(preferred)?preferred:pending[0];
  function describe(){
-  const {food,drink}=menu(g.item);
-  $('#category').textContent='Стол '+(tables.indexOf(g)+1)+' · '+names[g.kind];
+  const {food,drink}=menu(g.item),n=covers(g);
+  $('#category').textContent='Стол '+(tables.indexOf(g)+1)+' · '+names[g.kind]+(n>1?' · ×'+n:'');
   $('#heading').textContent=food.name;
   illustration(1);
-  panelRows([[food.name,food.price+' сер.'],[drink.name,drink.price+' сер.'],['За заказ',(food.price+drink.price)+' сер.','profit']],food.stock+' отложены. Напиток подаст Бром.'+(g.invited?' Чаевые за подачу +2 сер.':''));
+  panelRows([[food.name,n*food.price+' сер.'],[drink.name,n*drink.price+' сер.'],['За заказ',n*(food.price+drink.price)+' сер.','profit']],food.stock+' отложены. Напиток подаст Бром.'+(g.invited?' Чаевые за подачу +2 сер.':''));
   plateLine(g.item);
  }
  popup('Кухня','','','Приготовить',()=>{
@@ -305,8 +308,10 @@ function serve(i=0){
  if(!g)return popup('Первый зал','Свободный стол','Купи припасы в ларе справа.');
  if(entering(g))return popup('Стол '+(i+1),'Гость в пути','Дай гостю присесть за стол.');
  if(paid(g))return popup('Стол '+(i+1),names[g.kind],leaving(g)?'Гость идёт к выходу.':'Заказ оплачен.');
- const {food,drink,total,cost,points}=menu(g.item);
+ const {food,drink,...quote}=menu(g.item), n=covers(g);
+ const total=n*quote.total,cost=n*quote.cost,points=n*quote.points;
  if(waiting(g)){
+  if(n>1)return popup('Стол '+(i+1),'Компания · '+n+' чел.',food.name+' и '+drink.name.toLowerCase()+' на каждого. Общий счёт '+total+' сер.');
   const other=tables.findIndex(cooked);
   if(other>=0)return popup('Стол '+(i+1),'Другое блюдо','Этот заказ ждут за столом '+(other+1)+'.');
   const line=g.kind>=3?tales[g.kind-3][(shift.day-1)%2]:['— С самого утра у горна.','— С рассвета на ногах.','— Сегодня на реке такой ветер!'][g.kind];
@@ -314,16 +319,16 @@ function serve(i=0){
  }
  const bonus=g.invited?gratuity:0;
  if(bonus){district.done.push(g.kind);district.tips+=bonus}
- g.state='eating';cash+=total+bonus;served++;sales[g.item]++;
+ g.state='eating';cash+=total+bonus;served+=n;sales[g.item]+=n;
  const booked=g.invited&&g.kind===4&&legacy.stage==='work'&&legacy.path==='law';
  if(booked)legacy.stage='meeting';
  g.departure=Math.max(Date.now()+9000,...tables.filter(t=>paid(t)&&t!==g).map(t=>t.departure+travel+settle));
  goal();saveGame();
  const line=g.kind>=3?tales[g.kind-3][2]:['— Скажу ребятам в мастерской, что у вас снова кормят.','— Теперь и до северных ворот добегу. Спасибо, хозяин!','— Вот и согрелся. Пора проверять сети.'][g.kind];
- popup('Стол '+(i+1)+' · '+names[g.kind],served===1?'Первая выручка':'Заказ оплачен','','В зал');
+ popup('Стол '+(i+1)+' · '+(g.party?'Компания ×'+n:names[g.kind]),served===1?'Первая выручка':'Заказ оплачен','','В зал');
  const tutorial=booked?' Купец согласился на встречу. Поговори с Весперой после закрытия с 18:00.':served===3?' Слева от фонаря появилась доска с просьбами гостей.':
   served===1?' Слева от стойки открылась кухня. В ларе доступны «Дуэт» и запас на дни.':'';
- panelRows([[food.name,'+'+food.price+' сер.'],[drink.name,'+'+drink.price+' сер.'],
+ panelRows([[food.name,'+'+n*food.price+' сер.'],[drink.name,'+'+n*drink.price+' сер.'],
   ...(bonus?[['Чаевые','+'+bonus+' сер.','profit']]:[]),
   ['Получено','+'+(total+bonus)+' сер.','profit'],['Себестоимость',cost+' сер.'],
   [bonus?'Прибыль с чаевыми':'Прибыль',(total+bonus-cost)+' сер.','profit'],
@@ -338,12 +343,12 @@ function openLedger(page='home'){
   if(!g)return label+(sitting&&chair===i?'Хозяин':'Свободен');
   if(paid(g))return label+'Оплачен';
   const {food,drink}=menu(g.item);
-  return label+food.name+' и '+drink.name.toLowerCase()+(cooked(g)?' · На подносе':'');
+  return label+(g.party?'×'+g.party+' · ':'')+food.name+' и '+drink.name.toLowerCase()+(cooked(g)?' · На подносе':'');
  });
  // Reserved ingredients stay in the pantry until the player cooks.
  const stores=foods.map(f=>{
   const free=stock.filter(i=>menu(i).food===f).length;
-  const held=tables.filter(g=>waiting(g)&&menu(g.item).food===f).length;
+  const held=tables.reduce((n,g)=>n+(waiting(g)&&menu(g.item).food===f?covers(g):0),0);
   return free+held?f.stock+' × '+(free+held)+(held?' (в заказах '+held+')':''):null;
  }).filter(Boolean);
  for(const d of drinks){
@@ -374,7 +379,8 @@ function openLedger(page='home'){
   if(district.tips)rows.push(['Чаевые','+'+district.tips+' сер.','profit']);
   if(build)rows.push(['Ремонт этажа','−'+build.paid+' сер.','expense']);
   if(furniture.length)rows.push(['Мебель','−'+furnishingCost(furniture)+' сер.','expense']);
-  rows.push(['Оплачено заказов',served]);
+  rows.push(['Обслужено за столами',served]);
+  if(bar.guests)rows.push(['У стойки',bar.guests+' чел.']);
   return panelRows(rows,savedText);
  }
  if(page==='chest'){
@@ -411,7 +417,7 @@ function openLedger(page='home'){
    button.disabled=carrying&&!cooked(g);
    const name=document.createElement('strong'),action=document.createElement('span');
    name.textContent='Стол '+(i+1)+' · '+names[g.kind]+(g.invited?' · +2 сер.':'');
-   action.textContent=menu(g.item).food.name+' · '+menu(g.item).drink.name+'   ·   '+
+   action.textContent=(g.party?'×'+g.party+' · ':'')+menu(g.item).food.name+' · '+menu(g.item).drink.name+'   ·   '+
     (cooked(g)?'Подать ›':carrying?'Поднос занят':kitchenOpen?'К плите ›':'К очагу ›');
    button.append(name,action);
    button.onclick=()=>{

@@ -76,6 +76,7 @@ const bromHeight=72;
 <script src="serving.js"></script>
 <script src="legacy.js"></script>
 <script src="club.js"></script>
+<script src="parties.js"></script>
 <script src="cheats.js"></script>
 <script>
 
@@ -143,13 +144,15 @@ function walk(a,b){
 }
 // Navigation cells are four world pixels. Reuse buffers, not the previous path.
 const frontier=new Int32Array(128*192),parentCell=new Int32Array(frontier.length);
-let navMask,navLayout,navRoom;
+let navMask,navLayout,navRoom,navGuests;
 function navigationMask(){
  const room=inKitchen?4:inside?upper+1:0;
- if(navLayout===layout&&navRoom===room)return navMask;
+ const guests=room===1?tables.reduce((bits,g,i)=>g?.party?bits|(1<<i):bits,atBar()?8:0):0;
+ if(navLayout===layout&&navRoom===room&&navGuests===guests)return navMask;
+ navGuests=guests;
  navMask=new Uint8Array(frontier.length);
  navRoom=room;navLayout=layout;
- for(let j=0;j<navMask.length;j++)navMask[j]=walk((j%128)*4,(j>>7)*4)?1:0;
+ for(let j=0;j<navMask.length;j++)navMask[j]=walk((j%128)*4,(j>>7)*4)&&(!guests||!seatBlocks((j%128)*4,(j>>7)*4))?1:0;
  return navMask;
 }
 function route(tx,ty){
