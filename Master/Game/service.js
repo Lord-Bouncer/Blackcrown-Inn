@@ -312,7 +312,7 @@ function serve(i=0){
   ['Репутация','+'+points],['В кошельке',cash+' сер.']],line+tutorial);
  plateLine(g.item);
 }
-function openLedger(){
+function openLedger(page='home'){
  const {income,expenses}=accounts(gameData());
 
  const lines=tables.map((g,i)=>{
@@ -333,29 +333,44 @@ function openLedger(){
   if(n)stores.push(d.name+' × '+n);
  }
  popup('Кошелёк · '+cash+' сер.','Книга хозяина','','Закрыть');
+ const savedText=saved?'Сохранено в этом браузере':'Автосохранение недоступно';
  const rows=task<2?['Ключ от таверны дяди']:[['От матери','+10 сер.','profit']];
  if(task>=3)rows.push(['Ремонт','−5 сер.','expense']);
- if(task===5){
-  rows.push(['Выручка','+'+income+' сер.','profit'],['Закупки','−'+(expenses-(build?.paid||0))+' сер.','expense']);
-  if(testing&&grant)rows.push(['Тестовые деньги','+'+grant+' сер.']);
-  if(club.coins)rows.push(['Клубные взносы','+'+club.coins+' сер.','profit']);
-  if(district.tips)rows.push(['Чаевые','+'+district.tips+' сер.','profit']);
-  if(build)rows.push(['Ремонт этажа','−'+build.paid+' сер.','expense']);
-  if(furniture.length)rows.push(['Из них мебель',furnishingCost(furniture)+' сер.']);
-  rows.push(['Оплачено заказов',served],['Репутация',standing()],'Первый зал');
-  lines.forEach(line=>{const [key,...rest]=line.split(' · ');rows.push([key,rest.join(' · '),'orderRow'])});
-  if(renovated()){
-   rows.push('Наследие дяди');
+ if(task!==5)return panelRows(rows,savedText);
+ ledgerTabs(page);
+ if(page==='home'){
+  ledgerHome();
    const hintsByStage={hidden:fame()<10?'Репутация '+fame()+' / 10':'Закрой смену с 18:00 и зайди в зал',
     arrival:'Стук в дверь',intro:'Поговори с гостьей у стойки',choice:'Поговори с Весперой',later:'Решение отложено',
     work:legacy.path==='law'?'Обслужи купца по просьбе с доски':'Спроси Брома о чёрной короне',
     meeting:'Встреча после закрытия с 18:00',done:'Зацепка · Северный брод'};
-   rows.push([legacy.path==='law'?'Честное дело':legacy.path==='shadow'?'Двойная жизнь':'Первый зал',hintsByStage[legacy.stage]]);
-  }
-  rows.push(['Запас порций',stock.length+' / '+capacity()]);
-  stores.forEach(line=>rows.push(line.split(' × ')));
+  const goalText=renovated()?'Наследие дяди · '+hintsByStage[legacy.stage]:
+   served?'Репутация · '+standing():'Загляни в ларь у правой стены.';
+  panelRows([],saved?goalText:'Автосохранение недоступно');
+  return;
  }
- panelRows(rows,saved?'Сохранено в этом браузере':'Автосохранение недоступно');
+ if(page==='cash'){
+  rows.push(['Выручка','+'+income+' сер.','profit'],['Закупки','−'+(expenses-(build?.paid||0)-furnishingCost(furniture))+' сер.','expense']);
+  if(testing&&grant)rows.push(['Тестовые деньги','+'+grant+' сер.']);
+  if(club.coins)rows.push(['Клубные взносы','+'+club.coins+' сер.','profit']);
+  if(district.tips)rows.push(['Чаевые','+'+district.tips+' сер.','profit']);
+  if(build)rows.push(['Ремонт этажа','−'+build.paid+' сер.','expense']);
+  if(furniture.length)rows.push(['Мебель','−'+furnishingCost(furniture)+' сер.','expense']);
+  rows.push(['Оплачено заказов',served]);
+  return panelRows(rows,savedText);
+ }
+ if(page==='chest'){
+  panelRows([['Свободно порций',stock.length+' / '+capacity()],...stores.map(line=>line.split(' × '))],
+   stores.length?'Ингредиенты для принятых заказов уже отложены.':'Пока пусто. Пополни припасы в ларе.');
+  const images=ui('div','plateLine');
+  [...foods,...drinks].forEach((item,i)=>{
+   if(stores.some(line=>line.startsWith(item.stock||item.name)))images.append(plate(i));
+  });
+  $('#stats').prepend(images);
+  return;
+ }
+ panelRows(lines.map(line=>{const [key,...rest]=line.split(' · ');return [key,rest.join(' · '),'orderRow']}),
+  inside&&!upper?'Коснись заказа, чтобы подойти к очагу или гостю.':'Для подачи вернись в зал.');
  if(inside&&!upper){
   const carrying=tables.some(cooked);
   dlg.querySelectorAll('.orderRow').forEach((row,i)=>{
@@ -379,17 +394,11 @@ function openLedger(){
   });
  }
 }
-$('#ledger').onclick=()=>{openLedger();if(inside&&served&&upper!==1)extraAction(upper?'Мебель для комнаты':'Мебель для зала',()=>shop());
- if(inside&&!upper&&legacy.stage==='done')extraAction('Книга клуба',clubPanel);
- if(inside&&!upper&&met())extraAction('Веспера · '+(titlesByPath[legacy.path]||'Наследие дяди'),companion);
- if(inside&&!upper&&served>=3)extraAction('Гости квартала',notices);
- if(upper)extraAction('Назначение комнаты',roomPanel);
- if(inside&&served&&!upper)extraAction(renovated()?'Подняться наверх':build?'Ремонт · '+remaining():'Смета Рудда',()=>renovated()?goHall(6):estimate());
- if(task===5)extraAction('Отчёт за день',shiftPanel)};
+$('#ledger').onclick=()=>openLedger();
 $('#guide').onclick=()=>{
  if(testing)return cheatPanel();
  popup('Blackcrown Inn','Управление',upper?'Коснись двери для перехода. Выбери назначение комнаты через книгу хозяина. Переноси вещи между этажами через хранение. Для подачи блюда спустись в зал.':inside?
- 'Коснись пола, чтобы пройти. В ларе справа покупай продукты и напитки. У очага выбери стол. Отнеси блюдо гостю с тем же номером. Бром сам подаст напитки. «Дуэт» даёт два разных заказа. Часы вверху открывают отчёт и управление сменой. Запас виден в кошельке. После первой продажи у Брома можно менять поставщика и цены. Мебель продаётся через кошелёк после первой продажи. После трёх продаж коснись записок слева от фонаря для особых заказов.':
+ 'Ларь — закупка. Очаг — готовка. Для подачи коснись гостя. Бром разносит напитки.\n\nКошелёк — заказы и управление залом. Часы — завершение смены.':
  'Коснись земли, чтобы идти. Нажми на предмет, и герой сам подойдёт. Золотой ромб показывает цель. Нажми на кошелёк, чтобы открыть книгу хозяина.',
  hints?'Скрыть метки':'Показать метки',()=>{hints=!hints;saveGame()});
  extraAction('Читы · Тестовая копия',cheatPanel);

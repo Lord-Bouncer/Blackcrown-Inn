@@ -24,21 +24,32 @@ function tradePanel(back){
  popup('Репутация · '+fame(),'Поставки Брома','','Применить',()=>{
   shift.vendor=vendor;shift.rate=rate;saveGame();done();
  });
- const vendorButton=extraAction('',()=>{});
- const rateButton=extraAction('',()=>{});
- $('#ok').before(vendorButton,rateButton);
- function preview(){
-  const quote=menu(offer(0,vendor,rate));
-  vendorButton.textContent='Поставщик · '+suppliers[vendor]+' ↔';
-  rateButton.textContent=rate?'Кружка · Наценка +1 сер. ↔':'Кружка · Обычная цена ↔';
-  panelRows([['Качество',vendor?'Отборное':'Обычное'],['Доплата поставщику',vendor?'1 сер.':'Нет'],
-    'Цены за кружку',...drinks.map(d=>[d.name,(d.price+rate)+' сер.']),['Репутация за заказ','+'+quote.points,'profit']],
-    (fame()>=10?'Ларь вмещает '+capacity()+' порц.':'При 10 очках ларь вместит '+(capacity()+6)+' порц.')+' Новые условия действуют со следующей закупки.');
+ dlg.classList.add('trade');
+ const controls=ui('div','extra contracts');
+ document.querySelector('#stats').before(controls);
+ function options(label,labels,selected,set){
+  const row=ui('div','switches');
+  controls.append(ui('small','',label),row);
+  labels.forEach((text,i)=>{
+   const b=ui('button','',text);row.append(b);
+   b.onclick=()=>{set(i);preview()};
+  });
+  return ()=>[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',selected()===i));
  }
- vendorButton.onclick=()=>{vendor=1-vendor;preview()};
- rateButton.onclick=()=>{rate=1-rate;preview()};
+ const supply=options('Поставщик · за кружку',['Рынок\nОбычное','Пивоварня\nОтборное +1 сер.'],()=>vendor,i=>vendor=i);
+ const markup=options('Цена в зале',['Обычная','+1 сер.'],()=>rate,i=>rate=i);
+ const cups=ui('div','cups');controls.append(cups);
+ function preview(){
+  supply();markup();cups.replaceChildren();
+  drinks.forEach((d,i)=>{
+   const cup=ui('div','',d.name);cup.prepend(plate(i+3));
+   cup.append(ui('b','',(d.price+rate)+' сер.'));cups.append(cup);
+  });
+  const quote=menu(offer(0,vendor,rate));
+  panelRows([['Репутация за заказ','+'+quote.points,'profit']], 'Со следующей закупки. Запасы в ларе сохранят прежние цены.');
+ }
  if(back){
-  $('#back').textContent='Отменить и вернуться в ларь';
+  $('#back').textContent='К ларю';
   $('#back').onclick=()=>{dlg.close();done()};
  }
  preview();

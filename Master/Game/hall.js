@@ -64,8 +64,7 @@ function hallAction(i,orderGuest){
  }
  if(i===6)return renovated()?enterFloor(1):estimate();
  if(i===2&&served){
-  tradePanel();
-  if(legacy.path==='shadow'&&legacy.stage==='work')extraAction('Спросить о чёрной короне',password);
+  bromTalk();
   return;
  }
  if(i===3)return cook(orderGuest);

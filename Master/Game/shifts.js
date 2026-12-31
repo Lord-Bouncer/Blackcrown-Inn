@@ -97,6 +97,7 @@ function shiftPanel(){
    'Бром перестанет впускать гостей до завтра. Обслужи тех, кто уже в зале. Запасы останутся в ларе.',
    'Закрыть двери',()=>{stopEntry();if(shift.mode==='closed')shiftPanel()}));
  const [n,revenue,spent,used]=today(),tips=earnedToday(),fees=club.today;
+ dlg.classList.add('daySheet');
  panelRows([['Обслужено гостей',n],['Выручка',revenue+' сер.','profit'],['Закупки',(spent-repairToday())+' сер.','expense'],
   ...(repairToday()?[['Ремонт этажа',repairToday()+' сер.','expense']]:[]),
   ...(fees?[['Клубные взносы','+'+fees+' сер.','profit']]:[]),
@@ -108,7 +109,7 @@ function shiftPanel(){
  }else if(renovated()&&fame()>=10&&legacy.stage==='hidden'){
   $('#speech').textContent+=' Бром ждёт гостью после закрытия. Заверши смену не раньше 18:00.';
  }
- if(shift.history.length)extraAction('История смен',historyPanel);
+ if(shift.history.length)document.querySelector('#ok').before(extraAction('История смен',historyPanel));
 }
 $('#clock').onclick=shiftPanel;
 function shadeScene(){

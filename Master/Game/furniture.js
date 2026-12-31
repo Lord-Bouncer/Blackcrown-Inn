@@ -3,7 +3,7 @@ const furnishings=loadImage('../Art/Hall/Bar-T1.png');
 const catalog=[
  {name:'Шкаф для кружек',cost:9,crop:[83,42,486,590]},
  {name:'Разливная бочка',cost:7,crop:[733,73,407,553]},
- {name:'Сервировочная тумба',cost:6,crop:[38,750,570,442]},
+ {name:'Тумба для блюд',cost:6,crop:[38,750,570,442]},
  {name:"Стол с табуретом · III",cost:12,crop:[685,695,510,490]}
 ];
 // 4 and 5 are the permanent table identities, never products.
@@ -33,7 +33,7 @@ function paintPiece(c,id,u,v,width){
 function shop(owned=false){
  if(!inside||plan)return;
  popup('Кошелёк · '+cash+' сер.',owned?'Моя мебель':upper?'Мебель для комнаты':'Мебель для зала',
-  owned?'Выбери предмет для перестановки.':'Простая обстановка · I\nНажми на предмет, чтобы примерить его в зале.',
+  owned?'Выбери предмет для перестановки.':'Выбери предмет для примерки.',
   owned?'В магазин':'Моя мебель · '+(furniture.length+2),()=>shop(!owned));
  if(!owned&&!upper)extraAction('Отделка пола и стен',startSample);
  const list=document.createElement('div');list.className='extra goods';

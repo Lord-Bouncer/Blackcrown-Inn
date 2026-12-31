@@ -37,6 +37,7 @@ function artwork(row){
 function clubWindow(title,tag,body,options,row=Number(legacy.path==='shadow')){
  popup(tag,title,body,'В зал');
  artwork(row);
+ dlg.classList.add('clubSheet');
  for(const [text,fn,disabled] of options){
   const button=extraAction(text,fn);
   button.disabled=!!disabled;

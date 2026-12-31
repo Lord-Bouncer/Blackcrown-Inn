@@ -96,3 +96,87 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
 .trialTools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:6px}
 #dialog .trialTools button.extra{font-size:14px;min-height:47px;margin-top:6px}
 .trialTools button:nth-child(5){grid-column:span 2}
+
+/* The inn's journal */
+#dialog{background:radial-gradient(ellipse at 20% 0%,#39302b66,transparent 70%),repeating-linear-gradient(115deg,#ffffff02 0 1px,transparent 1px 5px),#15191c}
+#dialog button{background:linear-gradient(112deg,#352f2a,#252425 72%);box-shadow:inset 0 0 0 2px #151312,0 2px 3px #0004}
+#dialog.hasFace #banner{min-height:clamp(100px,30vw,130px);padding-right:0}
+#dialog.hasFace #portrait{height:auto;width:min(34%,116px);right:0;filter:none;pointer-events:none}
+#dialog.hasFace :is(#heading,#category){max-width:60%}
+#dialog.story #speech{font:17px/1.39 Georgia,serif;margin:16px 3px;text-wrap:pretty}
+#dialog.story #speech:first-letter{color:#edbd6c}
+#dialog.story :is(button.extra,#ok){text-align:left;color:#ffebc5;font:16px/1.23 Georgia,serif;min-height:46px;padding:10px 12px 10px 32px;position:relative;background:linear-gradient(115deg,#50372888,#292526 60%,#222124);border:1px solid #8b6943;box-shadow:inset 0 0 0 2px #191515}
+#dialog.story :is(button.extra,#ok):before{content:'';background:#dea958;width:6px;height:6px;position:absolute;left:11px;top:50%;transform:translateY(-50%) rotate(45deg)}
+#dialog.story:has(.decisionWarning) #ok{border-color:#ce8960;color:#ffcca3}
+#dialog.story button:active{border-color:#ffe9b0;background:#5d4127}
+#dialog :is(.ribbon,.shortcuts,.gauges,.switches,.cups){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#dialog .ribbon{grid-template-columns:repeat(4,1fr);gap:3px;border-bottom:1px solid #695238;padding-bottom:7px}
+#dialog .ribbon button{display:grid;justify-items:center;gap:4px;padding:6px 0;margin:0;font:12px system-ui;color:#c5b598;background:none;box-shadow:none;border-color:transparent}
+#dialog :is(.ribbon,.switches) button[aria-pressed=true]{background:linear-gradient(#60482c,#362618);color:#ffe7b0;border-color:#dea351;box-shadow:inset 0 -3px #d4a25a}
+#dialog svg{width:21px;height:21px;color:#edc588;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#dialog .gauges{margin:14px 0;gap:16px}
+.gauge{display:grid;grid-template-columns:auto auto;gap:5px;font:13px system-ui;color:#dfcdb1}
+.gauge b{text-align:right;color:#fae3b2}
+.gauge progress{grid-column:span 2;width:100%;height:7px;accent-color:#deb175}
+.gauge:last-child progress{accent-color:#8ebca0}
+#dialog .shortcuts button{margin:0;display:flex;align-items:center;text-align:left;gap:9px;padding:10px;min-height:56px;font-size:16px}
+#dialog .shortcuts button:nth-child(odd){background:linear-gradient(120deg,#293638,#1c2224)}
+#dialog.book #speech{background:#0b0c0f66;border-left:2px solid #b78a49;padding:9px}
+#dialog.book #ok,#dialog.clubSheet #ok{background:#131517;color:#ebd1a4;box-shadow:none;border-color:#705733;font-weight:400}
+#dialog.book .plateLine{gap:0;justify-content:space-evenly}
+#dialog.book .plateLine canvas{width:16%;height:auto}
+#dialog.book #stats{margin-top:7px}
+#dialog .switches button{margin:5px 0 10px;white-space:pre-line;line-height:1.35;padding:6px 0}
+#dialog .cups{grid-template-columns:repeat(3,1fr);background:#0b0b0d66;padding:6px;border-block:1px solid #786346;margin:2px 0 8px}
+.cups div{display:grid;text-align:center;justify-items:center;gap:3px}
+.cups canvas{width:52px;filter:none}
+.cups b{color:#ebc484;font:600 14px system-ui}
+#dialog:is(.trade,.daySheet):has(#back[style*="block"]) :is(#ok,#back){width:49%;font-size:15px;vertical-align:middle}
+#dialog:is(.trade,.daySheet) #back{float:right}
+#dialog.daySheet button.extra{width:100%;margin-bottom:5px}
+#dialog .goods{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:44dvh}
+#dialog .goods button{margin:0;padding:5px;gap:5px;font-size:14px}
+#dialog .goods small{font-size:10px;letter-spacing:0}
+#dialog .goods canvas{width:32%;height:auto;flex:none}
+#dialog:has(.goods) #speech{font:14px system-ui}
+#dialog:has(.goods) button.extra{min-height:41px;padding:4px}
+#dialog.clubSheet button.extra{background:linear-gradient(100deg,#433023,#1b2024);border-left:3px solid #b98c4e}
+#dialog.clubSheet #stats b{color:#f4cd92}
+@media(max-height:700px),(max-width:350px){
+ #dialog.story #speech{font-size:15px;line-height:1.34;margin:9px 2px}
+ #dialog.hasFace #banner{min-height:93px}
+ #dialog.hasFace #portrait{max-width:86px}
+ #dialog.story :is(button.extra,#ok){padding:7px 6px 7px 26px;min-height:42px;font-size:15px}
+ #dialog .shortcuts button{font-size:14px;min-height:46px;padding:6px;gap:5px}
+ #dialog .gauges{margin:9px 0}
+ .gauge{font-size:12px}
+ #dialog .switches button{font-size:14px;margin:4px 0 6px}
+ .cups canvas{width:38px}
+ #dialog .goods button{font-size:13px;min-height:60px}
+ #dialog .goods{gap:4px}
+ #dialog.clubSheet button.extra{padding:5px 4px;min-height:41px;font-size:14px}
+ #dialog #stats:not([hidden])+#speech{margin:6px 0;font-size:12px}
+ #dialog #market small{margin-top:4px}
+ #dialog #market .terms{min-height:32px}
+ #dialog #market output{margin:5px 0;padding:4px 7px}
+ #dialog #market button{margin-top:3px}
+}
+#dialog.hasFace #portrait[width="289"]{max-width:96px}
+#dialog.hasFace #portrait[width="302"]{max-width:100px}
+#dialog.story #speech .aside{display:block;color:#cebfaa;font:italic .94em/1.35 Georgia,serif;padding-left:9px;border-left:1px solid #a87b45}
+#dialog.story #speech span+span{margin-top:.64em}
+#dialog.story #speech .voice{display:block;color:#fff0d4}
+#dialog.story #speech .voice:first-letter{color:#eec283}
+#dialog .goods span{min-width:0;overflow-wrap:anywhere}
+#dialog .goods canvas{max-width:46px}
+#stats .rank b{display:grid;gap:3px}
+#stats .rank progress{margin:0;height:6px;width:62px;accent-color:#e4b66e}
+#dialog:has(#files:not([hidden])) #files{display:flex;gap:6px}
+#dialog #files button{font-size:14px;min-height:44px}
+#dialog #reset{font-size:14px;background:none;border-color:#663c33}
+#dialog #market .terms{font-size:14px}
+@media(max-height:700px){
+ #dialog.hasFace #portrait[width]{max-width:86px}
+ #dialog.story #speech span+span{margin-top:.5em}
+ #dialog.clubSheet:has(.rank) #stats>div.rank{padding-block:3px}
+}

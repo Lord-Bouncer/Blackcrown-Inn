@@ -46,6 +46,7 @@ with sync_playwright() as pw:
   btn('ok')
   def dispatch(i):
    btn('ledger')
+   p.get_by_role('button',name='Столы').tap()
    p.locator('.orderRoute').nth(i).tap()
    wait('dlg.open')
   dispatch(1)
@@ -53,6 +54,7 @@ with sync_playwright() as pw:
   btn('back')
   dispatch(0);btn('ok');reload()
   btn('ledger');snap('route')
+  p.get_by_role('button',name='Столы').tap()
   assert p.locator('.orderRoute').nth(1).is_disabled()
   p.locator('.orderRoute').first.tap();wait('dlg.open')
   snap('tip');btn('ok')

@@ -48,7 +48,7 @@ header:has(#clock:not([hidden])) h1{font-size:16px;margin:0 0 2px}
 <div id="warning" hidden>Браузер не сохранил прогресс</div>
 <footer><button id="ledger" aria-label="Книга хозяина"></button><span id="status"></span>
 <button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer><footer id="tools" hidden><button id="cancelPiece" aria-label="Отмена">×</button><button id="gridSwitch"></button><button id="rotatePiece" aria-label="Повернуть на 90 градусов">↻</button><button id="storePiece">Убрать</button><button id="placePiece"></button></footer><footer id="swatches" hidden><button id="floor"></button><button id="wall"></button><button id="cancelStyle" aria-label="Отменить">×</button><button id="applyStyle" aria-label="Сохранить отделку">✓</button></footer></main>
-<dialog id="dialog"><div id="banner"><canvas id="sceneArt" width="1024" height="244"></canvas><canvas id="portrait" width="164" height="180"></canvas><small id="category"></small><h2 id="heading"></h2></div><div id="stats" hidden></div><p id="speech"></p><div id="market" hidden></div><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
+<dialog id="dialog"><div id="banner"><canvas id="sceneArt" width="1024" height="244"></canvas><canvas id="portrait" width="384" height="417"></canvas><small id="category"></small><h2 id="heading"></h2></div><div id="stats" hidden></div><p id="speech"></p><div id="market" hidden></div><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 const $=s=>document.querySelector(s), map=$('#map'),ctx=map.getContext('2d'),dlg=$('#dialog');
 const titles=['Заброшенная таверна','Скромная таверна','Уютная таверна'];
@@ -101,15 +101,15 @@ function actor(c,col,row,X,Y,h){
  c.drawImage(actors,sx,sy,sw,sh,X-w/2,Y-h,w,h)
 }
 function popup(kind,title,body,label,action,portrait=-1){
- dlg.classList.remove('elfScene');
+ dlg.classList.remove('elfScene','story','book','trade','daySheet','clubSheet');
  $('#back').onclick=()=>dlg.close();
  dlg.querySelectorAll('.extra').forEach(b=>b.remove());
  $('#market').hidden=true;$('#ok').disabled=false;
  $('#reset').hidden=true;$('#files').hidden=true;
  $('#back').textContent=upper?'Назад':inside?'Назад в зал':'Назад во двор';
  $('#category').textContent=kind;$('#heading').textContent=title;$('#speech').textContent=body;
- let p=$('#portrait'),c=p.getContext('2d');p.style.display=portrait>=0?'block':'none';c.clearRect(0,0,164,180);
- if(portrait>=0)actor(c,portrait?3:2,3,82,177,154);
+ $('#portrait').style.display='none';
+ if(portrait>=0)showFace(portrait);
  $('#ok').textContent=label||'Понятно';$('#ok').onclick=()=>{dlg.close();if(action)action()};$('#back').style.display=action?'block':'none';illustrate(kind,title,portrait);dlg.showModal();dlg.scrollTop=0
 }
 $('#back').onclick=()=>dlg.close();
@@ -118,16 +118,16 @@ function interact(i){
  if(i===4&&task===5)return changeScene(true);
  let active=tasks[task]===i;
  let t=['Бром','Письмо матери','Плотник Рудд','Старый колодец','Первый огонь'][i],body=[
- '— Закрыто, парень. Уже давно.\n\n— У меня ключ от дяди.\n\nГном поднимает фонарь.\n— Глаза-то как у матери… Загляни в ящик. Она просила отдать письмо в твои руки.',
- '«Милый мой, оставляю тебе десять серебряных. Их хватит, чтобы снова открыть зал. На доске у ворот найдёшь объявление Рудда. Он помнит, как строили этот дом».',
- '«Сниму доски с окон и залатаю крышу за пять серебряных. К моему приходу наберите ведро воды. Рудд».\n\nВнизу Бром приписал углём — «За него ручаюсь».',
- 'Цепь скрипит, но держит. Ты вытаскиваешь ведро холодной воды. Теперь можно отмыть зал и открыть двери.',
- 'Рудд снимает доски с окон. Бром подкладывает щепу в очаг.\n\n— Ну что, хозяин, зажжём первый огонь?'][i];
+ '— Если ты к хозяину, я сам бы рад знать, где он.\n\nБром подносит фонарь к твоему ключу.\n\n— Надо же. Твоя мать велела спросить, чем ты в детстве заткнул кран у бочки. Я сказал, что и так узнаю. Письмо в ящике.',
+ '«Сынок, здесь десять серебряных. Половину отдашь Рудду за крышу. Вторую прибереги на продукты. И загляни за стойку. Бром до сих пор хранит ту пробку с твоим первым зубом».',
+ '«Крыша, ставни, две петли — пять серебряных. Воду наберите сами, у меня спина. Рудд».\n\nНиже углём дописано «А в кости всю ночь играть спина не мешает. Б.»',
+ 'Ведро застревает на полпути. Из дверей доносится голос Брома.\n\n— Чуть влево! Вот. Твой дядя лет десять собирался это починить.',
+ 'С крыши больше не капает. Бром вытирает о фартук две кружки и ставит их на стойку.\n\n— Первую налью тебе. А со второй, будь добр, уже бери деньги.'][i];
  if(!active)body=['— Давно я не видел здесь столько движения.','В ящике пахнет старой бумагой.','На доске висит объявление плотника Рудда.','В глубине мерцает вода.','Сначала подготовь зал к открытию.'][i]+'\n\n'+messages[task];
- popup(active?'Первый огонь · '+(task+1)+'/5':'Двор таверны',active?t:spots[i][0],body,active?['Заглянуть в ящик','Забрать письмо','Нанять за 5 сер.','Набрать воды','Зажечь огонь'][task]:'Во двор',active?()=>{if(task!==i)return;
+ popup(active?'Первый огонь · '+(task+1)+'/5':'Двор таверны',active?t:spots[i][0],body,active?['Пробкой. Больше не грызу.','Забрать письмо','Нанять за 5 сер.','Набрать воды','Зажечь огонь'][task]:'Во двор',active?()=>{if(task!==i)return;
  if(i===1)cash+=prices.inheritance;
  if(i===2)cash-=prices.repair;
- task++;goal();saveGame();if(task===5){setLevel(1);popup('Пролог завершён','Скромная таверна','В окнах горит свет. Бром уже занял место за стойкой.','Войти в зал',()=>changeScene(true))}}:null,i===0?1:-1)
+ task++;goal();saveGame();if(task===5){setLevel(1);popup('Пролог завершён','Скромная таверна','В окнах горит свет. Бром уже занял место за стойкой.','Войти в зал',()=>changeScene(true))}}:null,i===0||i===4?1:-1)
 }
 // Coordinates in a 512 × 768 yard. Footprint collisions, not sprite rectangles.
 function walk(a,b){
@@ -162,7 +162,7 @@ map.onclick=e=>{
  if(b<447&&i<0){$('#goal').textContent='Для прогулки открыт передний двор';setTimeout(goal,1700);return}
  let [u,v]=i>=0?spots[i].slice(3,5):[a,b];path=route(u,v);dest={u,v,i}
 }
-let last=0;
+let last=0,paintedDialog=false;
 function frame(now){
  updateService();
  const elapsed=Math.max(0,(now-last)/1000);last=now;
@@ -174,6 +174,9 @@ function frame(now){
  while(budget>0&&path.length){let [a,b]=path[0],dx=a-x,dy=b-y,d=Math.hypot(dx,dy);face=Math.abs(dx)>Math.abs(dy)?dx<0?2:3:dy<0?1:0;
  if(d<=budget){x=a;y=b;path.shift()}else{x+=dx*budget/d;y+=dy*budget/d}budget-=d}
  step+=dt;if(!path.length){const {i,orderGuest}=dest;dest=null;if(i>=0){if(upper)upperAction(i);else if(inside)hallAction(i,orderGuest);else{face=[2,3,2,1,1][i];interact(i)}}saveGame()}}
+ // Keep time and guest state current, but avoid repainting the obscured room.
+ if(dlg.open&&paintedDialog)return requestAnimationFrame(frame);
+ paintedDialog=dlg.open;
  ctx.setTransform(2,0,0,2,0,0);
  if(upper)drawUpper(now);else if(inside)drawHall(now);else drawYard(now);
  requestAnimationFrame(frame)
