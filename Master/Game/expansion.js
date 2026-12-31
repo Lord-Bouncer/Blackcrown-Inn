@@ -29,21 +29,21 @@ function estimate(){
  if(!served)return popup('Плотник Рудд','Лестница закрыта','Сначала обслужи первого гостя. Потом обсудим ремонт.');
  if(build){
   popup('Плотник Рудд','Ремонт этажа','','Закрыть');
-  panelRows([['Оплачено',build.paid+' сер.'],['Осталось',remaining()]],'Работа идёт в часы открытой смены. Остаток перенесётся на завтра.');
+  panelRows([['Оплачено',build.paid+' сер.'],['Осталось',remaining()],['Сейчас',['Замена половиц','Стены и окна','Лестница','Готово'][repairStage()]]],'Работа идёт в часы открытой смены. Остаток перенесётся на завтра.');
   const bar=document.createElement('progress');bar.max=workMinutes;bar.value=workMinutes-build.left;
   $('#stats').append(bar);return;
  }
- const reserve=!stock.length&&!tables.some(g=>waiting(g)||cooked(g))?3:0;
+ const reserve=!available()&&!tables.some(g=>waiting(g)||cooked(g))?Math.max(3,reserveSilver()):0;
  const deficit=quotePrice+reserve-cash;
  popup('Плотник Рудд · II → III','Смета ремонта','','Заказать ремонт',()=>{
   if(build||shift.mode!=='open'||cash<quotePrice+reserve)return;
   build={paid:quotePrice,left:workMinutes,day:shift.day};cash-=quotePrice;
   goal();saveGame();estimate();
  });
- panelRows([['В кошельке',cash+' сер.'],['Крыша и верхний этаж',quotePrice+' сер.','expense'],['Время работы','6 ч смены'],
+ panelRows([['В кошельке',cash+' сер.'],['Зал и верхний этаж',quotePrice+' сер.','expense'],['Время работы','6 ч смены'],
  ...(cash>=quotePrice?[['После оплаты',(cash-quotePrice)+' сер.']]:[])],
- 'Откроются лестница, площадка и комната. Оплата сразу, отменить работы нельзя.'+
- (shift.mode!=='open'?' Заказы принимаю в открытую смену.':deficit>0?' Не хватает '+deficit+' сер.'+(reserve?' Оставь 3 сер. на порцию с рынка.':''):''));
+ 'Через 2 ч заменю половицы, через 4 ч починю стены и окна. Через 6 ч открою лестницу и комнату. Оплата сразу, отмены нет.'+
+ (shift.mode!=='open'?' Заказы принимаю в открытую смену.':deficit>0?' Не хватает '+deficit+' сер.'+(reserve?' Оставь '+reserve+' сер. на продукты.':''):''));
  $('#ok').disabled=deficit>0||shift.mode!=='open';
  $('#back').textContent='Отмена';
 }
@@ -54,16 +54,16 @@ function roomPanel(){
  });
  panelRows([['Стеллаж припасов',stocked(6)?'Установлен':'Нужен',stocked(6)?'profit':'expense'],
  ['Малый ящик',stocked(7)?'Установлен':'Нужен',stocked(7)?'profit':'expense'],
- ['Запас порций',stock.length+' / '+capacity()]],
+ ['Запас порций',available()+' / '+capacity()]],
  (active?'Кладовая даёт 6 дополнительных мест.':(pantry?'Поставь оба предмета':'Назначь кладовую и поставь оба предмета')+' для увеличения запаса на 6 порций.')+
- (stock.length>capacity()?' Сначала израсходуй лишние порции.':' Смена назначения бесплатна, вещи останутся на месте.'));
+ (shelves()+stock.length>capacity()?' Сначала израсходуй лишние порции.':' Смена назначения бесплатна, вещи останутся на месте.'));
  extraAction(upper===2?'Мебель для комнаты':'Войти в комнату',()=>upper===2?shop():upperTap(256,210));
 }
 function upperGoal(){
  $('#seat').textContent='Комната';
  const n=tables.filter(g=>waiting(g)||cooked(g)).length;
  const tray=tables.findIndex(cooked);
- $('#goal').textContent=tray>=0?'На подносе · Стол '+(tray+1)+' · Вниз':n?'В зале ждут · '+n+' · Спустись':upper===1?(pantry?'Впереди · Кладовая':'Впереди · Комната'):stockroom()?'Ларь · '+stock.length+' / '+capacity():'Коснись пола, чтобы идти';
+ $('#goal').textContent=tray>=0?'На подносе · Стол '+(tray+1)+' · Вниз':n?'В зале ждут · '+n+' · Спустись':upper===1?(pantry?'Впереди · Кладовая':'Впереди · Комната'):stockroom()?'Ларь · '+available()+' / '+capacity():'Коснись пола, чтобы идти';
 }
 function enterFloor(next,loading=false){
  const prev=upper;upper=next;

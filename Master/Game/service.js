@@ -24,16 +24,17 @@ function accounts(d){
  });
  for(const i of d.stock)expenses+=menu(i).cost;
  for(const g of d.tables)if(g&&!paid(g))expenses+=menu(g.item).cost;
- return {income,expenses:expenses+furnishingCost(d.furniture)+(d.build?.paid||0)};
+ return {income,expenses:expenses+storedCost(d.store)+furnishingCost(d.furniture)+(d.build?.paid||0)};
 }
 function gameData(){
- return {version:10,...(testing?{grant}:{}),club,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:11,store,...(testing?{grant}:{}),club,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
  const q=beforeDistrict(data);
  const d=q?.version===7?{...q,version:8,district:{tips:0,done:[]}}:q;
  const old=d?.version===8?{...d,version:9,legacy:blankLegacy()}:d;
- return old?.version===9?{...old,version:10,club:blankClub()}:old;
+ const v10=old?.version===9?{...old,version:10,club:blankClub()}:old;
+ return v10?.version===10?{...v10,version:11,store:emptyStore()}:v10;
 }
 function beforeDistrict(data){
  const d=beforeExpansion(data);
@@ -94,7 +95,7 @@ function legacySave(d){
 function valid(data){
  const d=upgrade(data);
  const item=i=>Number.isInteger(i)&&i>=0&&i<36;
- if(!d||d.version!==10||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
+ if(!d||d.version!==11||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
   !Number.isSafeInteger(d.cash)||d.cash<0||!Number.isSafeInteger(d.served)||d.served<0||d.served>1e9||
   !Array.isArray(d.sales)||d.sales.length!==36||d.sales.some(n=>!Number.isInteger(n)||n<0)||
   d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>24||!d.stock.every(item)||
@@ -107,7 +108,7 @@ function valid(data){
  for(const g of d.tables)if(g!==null&&(!g||!item(g.item)||!Number.isInteger(g.kind)||g.kind<0||g.kind>=names.length||
   !(waiting(g)||cooked(g)||paid(g))||!Number.isFinite(g.arrivedAt)||g.arrivedAt>limit||
   !Number.isFinite(g.departure)||g.departure>limit||(paid(g)&&(!d.sales[g.item]||g.departure<=0))))return false;
- if(d.tables.filter(cooked).length>1||d.tables.filter(paid).length>d.served)return false;
+ if(!validStore(d)||d.tables.filter(cooked).length>1||d.tables.filter(paid).length>d.served)return false;
  const {income,expenses}=accounts(d);
  if(testing?!Number.isSafeInteger(d.grant)||d.grant<0:d.grant!==undefined)return false;
  return validShift(d)&&validLegacy(d)&&validDistrict(d)&&validClub(d)&&d.cash===(d.grant||0)+d.club.coins+(d.task>=2?10:0)-(d.task>=3?5:0)+income+d.district.tips-expenses;
@@ -128,7 +129,7 @@ function restore(){
   if(!data)return;
   if(!valid(data))throw Error();
   const d=upgrade(data);
-  ({grant=0,club,legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  ({grant=0,store,club,legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
   installLayout();
   setLevel(renovated()?2:task===5?1:0);
   if(d.inside)changeScene(true);
@@ -156,6 +157,8 @@ function serviceGoal(){
  if(shift.mode==='closed')return 'Нажми на часы · Итоги дня';
  if(sitting)return 'Коснись пола, чтобы встать';
  const i=targetTable(),g=tables[i];
+ if(!g&&portions()&&rationed())return 'Лимит смены · Измени в ларе или закрой день';
+ if(!g&&shelves()&&!available())return store.cups.length?'Ларь · Не хватает продуктов':'Ларь · Нужны напитки';
  if(!g)return served?'Выбери меню в ларе':'Открой ларь справа от очага';
  if(cooked(g))return 'Отнеси '+menu(g.item).food.acc+' · Стол '+(i+1);
  if(entering(g))return 'Гость идёт к столу '+(i+1);
@@ -172,11 +175,16 @@ function updateService(){
  });
  const i=freeSeat();
  if(shift.mode==='closing')finishDay();
- if(!sample&&!plan&&!(dlg.open&&dlg.querySelector('.requests,.invitation'))&&shift.mode==='open'&&inside&&!upper&&stock.length&&i>=0&&!doorwayBusy(now)){
+ if(!sample&&!plan&&!(dlg.open&&dlg.querySelector('.requests,.invitation'))&&shift.mode==='open'&&inside&&!upper&&i>=0&&(stock.length||(!dlg.open&&!rationed()&&portions()))&&!doorwayBusy(now)){
   const pool=served>=3?names.length:3;
   let kind=(served+tables.filter(g=>g&&!paid(g)).length)%pool;
   while(tables.some(g=>g?.kind===kind))kind=(kind+1)%pool;
-  admit(i,kind,stock.shift(),now);
+  if(stock.length)admit(i,kind,stock.shift(),now);
+  else{
+   const item=nextRaw();
+   reserveRaw(item);
+   admit(i,kind,item,now);
+  }
   changed=true;
  }
  const phase=tables.map(g=>entering(g)?'in':leaving(g)?'out':g?.state).join('|');
@@ -186,11 +194,11 @@ function updateService(){
 }
 function purchase(items){
  const cost=items.reduce((sum,i)=>sum+menu(i).cost,0);
- if(cash<cost||stock.length+items.length>capacity())return;
+ if(cash<cost||stock.length+shelves()+items.length>capacity())return;
  cash-=cost;stock.push(...items);updateService();goal();saveGame();
 }
 function market(choice=0,count=1){
- popup('Ларь · '+cash+' сер. · Запас '+stock.length,'Меню таверны','','Купить',()=>purchase(items()));
+ popup('Ларь · '+cash+' сер. · Запас '+available(),'Меню таверны','','Купить',()=>purchase(items()));
  const box=$('#market');
  box.hidden=false;box.replaceChildren();
  function items(){
@@ -210,9 +218,11 @@ function market(choice=0,count=1){
  }
  const terms=document.createElement('button');
  terms.className='terms';
- terms.textContent=suppliers[shift.vendor]+' · '+(shift.rate?'Кружка +1 сер.':'Обычная цена')+' ›';
+ terms.textContent=suppliers[shift.vendor]+' · '+(shift.rate?'+1':'цены')+' ›';
  terms.onclick=()=>{dlg.close();tradePanel([choice,count])};
- box.append(terms);
+ const links=ui('div','supplyLinks'),bulk=ui('button','bulk','Запас на дни ›');
+ bulk.onclick=()=>{dlg.close();provisionPanel()};
+ links.append(bulk,terms);box.append(links);
  const groups=[
   group('Блюдо',foods.map(f=>f.name),()=>count>=4?-1:choice%3,i=>{choice=choice-choice%3+i;if(count>=4)count=1}),
   group('Бром подаст',drinks.map(d=>d.name),()=>count>=4?-1:Math.floor(choice/3),i=>{choice=choice%3+3*i;if(count>=4)count=1}),
@@ -228,7 +238,7 @@ function market(choice=0,count=1){
   summary.innerText=(count===5?'Три блюда · Эль, сидр и квас\nПохлёбка, жаркое и рыба':count===4?'Два разных заказа\nПохлёбка с элем, рыба с квасом':
    food.stock+' · '+food.cost*count+' сер.\n'+drink.name+' · '+drink.cost*count+' сер.')+
    '\nВыручка '+total+' · Прибыль '+(total-cost)+' сер.';
-  const full=stock.length+items().length>capacity();
+  const full=stock.length+shelves()+items().length>capacity();
   $('#ok').disabled=cash<cost||full;
   $('#ok').textContent=full?'В ларе мало места':cash<cost?'Не хватает '+(cost-cash)+' сер.':'Купить за '+cost+' сер.';
  }
@@ -245,7 +255,7 @@ function cook(preferred){
  const carried=tables.findIndex(cooked);
  if(carried>=0)return popup('Кухня','Блюдо готово','Отнеси заказ к столу '+(carried+1)+'.');
  const pending=tables.filter(waiting);
- if(!pending.length)return popup('Кухня','Очаг',stock.length?'Ждём нового гостя.':'Новых заказов нет. Припасы можно купить в ларе справа.');
+ if(!pending.length)return popup('Кухня','Очаг',available()?(rationed()&&!stock.length?'Лимит выдачи на сегодня исчерпан. Измени его в ларе или закрой смену.':'Ждём нового гостя.'):'Новых заказов нет. Припасы можно купить в ларе справа.');
  let g=pending.includes(preferred)?preferred:pending[0];
  function describe(){
   const {food,drink}=menu(g.item);
@@ -304,7 +314,7 @@ function serve(i=0){
  const line=g.kind>=3?tales[g.kind-3][2]:['— Скажу ребятам в мастерской, что у вас снова кормят.','— Теперь и до северных ворот добегу. Спасибо, хозяин!','— Вот и согрелся. Пора проверять сети.'][g.kind];
  popup('Стол '+(i+1)+' · '+names[g.kind],served===1?'Первая выручка':'Заказ оплачен','','В зал');
  const tutorial=booked?' Купец согласился на встречу. Поговори с Весперой после закрытия с 18:00.':served===3?' Слева от фонаря появилась доска с просьбами гостей.':
-  served===1?' В ларе выбери «Дуэт» для двух заказов. В кошельке открылся магазин мебели.':'';
+  served===1?' В ларе можно купить «Дуэт» или запас на несколько дней. Мебель доступна в кошельке.':'';
  panelRows([[food.name,'+'+food.price+' сер.'],[drink.name,'+'+drink.price+' сер.'],
   ...(bonus?[['Чаевые','+'+bonus+' сер.','profit']]:[]),
   ['Получено','+'+(total+bonus)+' сер.','profit'],['Себестоимость',cost+' сер.'],
@@ -360,6 +370,18 @@ function openLedger(page='home'){
   return panelRows(rows,savedText);
  }
  if(page==='chest'){
+  if(shelves()&&served){
+   const rows=[['Запас на дни',portions()+' порц.'],['Выдано за смену',store.used+(store.limit?' / '+store.limit:'')]];
+   for(let j=0;j<3;j++){
+    const i=2*j;
+    rows.push([ingredients[i]+' / '+ingredients[i+1].toLowerCase(),store.bins[i]+' / '+store.bins[i+1]]);
+   }
+   for(let j=0;j<3;j++)rows.push([drinks[j].name,store.cups.filter(v=>cupKind(v)===j).length]);
+   rows.push(['Быстрые наборы',stock.length]);
+   panelRows(rows,'Свободные продукты без уже принятых заказов.');
+   if(inside&&!upper&&shift.mode==='open')$('#ok').before(extraAction('Докупить продукты',provisionPanel));
+   return;
+  }
   panelRows([['Свободно порций',stock.length+' / '+capacity()],...stores.map(line=>line.split(' × '))],
    stores.length?'Ингредиенты для принятых заказов уже отложены.':'Пока пусто. Пополни припасы в ларе.');
   const images=ui('div','plateLine');

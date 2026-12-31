@@ -99,10 +99,21 @@ function glow(a,b,r,alpha){
  g.addColorStop(0,'rgba(255,157,48,'+alpha+')');g.addColorStop(1,'rgba(255,114,15,0)');
  ctx.fillStyle=g;ctx.fillRect(a-r,b-r,2*r,2*r);
 }
+// Pre-render scaled props and their shadows once, at the same 2x resolution as the map.
+const props=new Map();
 function prop(id,left,top,width){
- const img=roomImages[id];
- ctx.save();ctx.shadowColor='#13090299';ctx.shadowBlur=9;ctx.shadowOffsetY=6;
- ctx.drawImage(img,left,top,width,img.height*width/img.width);ctx.restore();
+ const key=id*1024+width;
+ let sprite=props.get(key);
+ if(!sprite){
+  const img=roomImages[id],h=img.height*width/img.width;
+  sprite=document.createElement('canvas');
+  sprite.width=2*width+64;sprite.height=Math.ceil(2*h)+64;
+  const c=sprite.getContext('2d');
+  c.shadowColor='#13090299';c.shadowBlur=9;c.shadowOffsetY=6;
+  c.drawImage(img,32,32,2*width,2*h);
+  props.set(key,sprite);
+ }
+ ctx.drawImage(sprite,left-16,top-16,sprite.width/2,sprite.height/2);
 }
 function drawHall(now){
  ctx.drawImage(roomBackground(),0,0,512,768);

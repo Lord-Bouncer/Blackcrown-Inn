@@ -36,8 +36,10 @@ function admit(index,kind,item,now,invited=false){
  tables[index]={item,kind,state:'waiting',invited,arrivedAt:now+travel+settle,departure:0};
 }
 function invitation(kind){
- const recipe=wish(kind),slot=stock.findIndex(i=>i%9===recipe);
- const item=slot<0?offer(recipe):stock[slot];
+ const recipe=wish(kind),quick=stock.findIndex(i=>i%9===recipe);
+ const raw=quick<0&&!rationed()?rawOrder(recipe):null;
+ const slot=raw!==null?stock.length:quick;
+ const item=raw??(quick<0?offer(recipe):stock[quick]);
  const seat=freeSeat(),quote=menu(item);
  const guest=tables.findIndex(g=>g?.kind===kind);
  const reason=district.done.includes(kind)?'Выполнено':guest>=0?'В зале · Стол '+(guest+1):
@@ -50,6 +52,7 @@ function invite(kind,day){
  const {slot,item,seat,quote,reason}=invitation(kind);
  if(reason)return notices();
  if(slot<0)cash-=quote.cost;
+ else if(slot===stock.length)reserveRaw(item);
  else stock.splice(slot,1);
  admit(seat,kind,item,Date.now(),true);
  goal();saveGame();

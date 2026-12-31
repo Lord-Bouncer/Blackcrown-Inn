@@ -180,3 +180,35 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
  #dialog.story #speech span+span{margin-top:.5em}
  #dialog.clubSheet:has(.rank) #stats>div.rank{padding-block:3px}
 }
+
+#dialog #market .supplyLinks{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#dialog #market .supplyLinks button{margin:0;padding:2px;font:14px Georgia;min-height:40px}
+#dialog #market .supplyLinks .bulk{background:linear-gradient(#56422b,#32241a);border-color:#d8aa61}
+#dialog:has(.bins) #heading{font-size:21px;max-width:95%}
+#dialog:has(.bins) #banner{min-height:62px;padding:8px;margin-bottom:6px}
+.binTabs{display:flex;gap:6px}
+#dialog .binTabs button{margin:3px 0;flex:1;min-height:42px;padding:0 2px;font-size:15px}
+#dialog .binTabs button[aria-pressed=true]{color:#ffe1a0;border-color:#e4b46c;background:#49361e}
+.binItem{display:grid;grid-template-columns:34px 1fr 40px 30px 40px 44px;align-items:center;border-bottom:1px solid #e3c88a29;padding:3px 0}
+.binItem canvas{width:33px;pointer-events:none}
+.binItem em{display:block;color:#ceba9b;font:12px system-ui}
+.binItem b{text-align:center;font:14px system-ui;color:#ffd98d}
+#dialog .binItem button{margin:0;padding:0;font:22px Georgia;min-height:42px}
+#dialog .binItem button:last-child{font-size:15px;margin-left:3px;color:#ffda8b}
+.binItem:nth-child(odd):not(:last-child){border-bottom-color:transparent}
+@media(max-width:365px){
+ .binItem{grid-template-columns:30px 1fr 36px 28px 36px 40px}
+ .binItem canvas{width:28px}
+}
+.bins small{display:block;margin-top:8px}
+.binHint{font:13px/1.35 system-ui;color:#ead6b4;white-space:pre-line;margin-top:5px}
+#dialog:has(.bins) :is(#ok,#back){width:49%;min-height:44px;font-size:15px}
+#dialog:has(.bins) #back{float:right}
+@media(max-height:700px){
+ #dialog:has(.bins) #banner{min-height:48px;padding:4px 8px;margin-bottom:3px}
+ #dialog:has(.bins) #heading{font-size:17px;margin-top:2px}
+ #dialog .binItem button,#dialog .binTabs button{min-height:38px}
+ .binItem{padding:1px 0;font-size:15px}
+ .binHint{font-size:12px}
+ #dialog:has(.bins) #ok{font-size:14px}
+}

@@ -51,7 +51,7 @@ function stopEntry(){
 }
 function nextDay(){
  if(shift.mode!=='closed')return;
- shift.day++;district.done=[];club.today=0;
+ shift.day++;store.used=0;district.done=[];club.today=0;
  shift.minute=opens;
  shift.base=totalsFor(gameData());
  shift.mode='open';
@@ -89,7 +89,7 @@ function shiftPanel(){
  const closed=shift.mode==='closed',closing=shift.mode==='closing';
  const header=weekdays[(shift.day-1)%7]+' · День '+shift.day+' · '+clockText();
  const details=report(today())+'\nВ кошельке · '+cash+' сер.\n\n'+
-  (closed?'Запас на утро · '+stock.length+' порц.':closing?'Новых гостей не впускаем. Дождись ухода последних посетителей.':
+  (closed?'Запас на утро · '+available()+' порц.':closing?'Новых гостей не впускаем. Дождись ухода последних посетителей.':
   'В 22:00 Бром закроет вход. Можно закончить смену раньше. Все заказы останутся за столами до расчёта.');
  popup(header,closed?'Итоги дня':closing?'Последние гости':'Рабочий день',details,
   closed?'Открыть день '+(shift.day+1):closing?'К гостям':'Закончить смену',

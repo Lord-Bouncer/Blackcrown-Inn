@@ -4,15 +4,24 @@ const finishes=[
  [['Камень',null],['Сланец','#52637a'],['Мох','#596b5f'],['Охра','#927451']]
 ];
 let decor=[0,0],sample=null,roomCache=null;
+const wornHall=loadImage('../Art/Hall/Worn.png');
+function repairStage(){
+ return !build||build.left>240+1e-6?0:build.left>120+1e-6?1:build.left>0?2:3;
+}
 function roomBackground(){
  const [floor,wall]=sample||decor;
- if(!floor&&!wall)return roomImages[0];
- const key=floor*4+wall;
+ const stage=repairStage();
+ if(!floor&&!wall&&stage!==1)return stage?roomImages[0]:wornHall;
+ const key=floor*4+wall+16*stage;
  if(roomCache?.key===key)return roomCache.canvas;
  const canvas=document.createElement('canvas');
  canvas.width=1024;canvas.height=1536;
  const c=canvas.getContext('2d');
- c.drawImage(roomImages[0],0,0);
+ c.drawImage(stage<2?wornHall:roomImages[0],0,0);
+ if(stage===1){
+  c.save();c.clip(new Path2D('M80 422H944L991 679V1443H33V679Z'));
+  c.drawImage(roomImages[0],0,0);c.restore();
+ }
  function wash(id,n,outline){
   if(!n)return;
   c.fillStyle=finishes[id][n][1];

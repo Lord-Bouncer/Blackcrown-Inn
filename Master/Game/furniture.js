@@ -92,7 +92,7 @@ function showPlan(){
  const message=plan.error||(buy&&shift.mode!=='open'?'Покупки во время смены':
   buy&&!canAdd(plan.id,furniture)?'Хранилище заполнено':
   buy&&cash<item.cost?'Не хватает '+(item.cost-cash)+' сер.':
-  buy&&cash-item.cost<3&&!stock.length&&!tables.some(g=>waiting(g)||cooked(g))?'Оставь 3 сер. на продукты':'');
+  buy&&cash-item.cost<Math.max(3,reserveSilver())&&!available()&&!tables.some(g=>waiting(g)||cooked(g))?'Оставь '+Math.max(3,reserveSilver())+' сер. на продукты':'');
  const [w,h]=sizeOf(plan);
  $('#goal').textContent=message||'Коснись пола · '+w/32+' × '+h/32;
  $('#placePiece').disabled=!!message;

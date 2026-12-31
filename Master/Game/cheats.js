@@ -20,7 +20,7 @@ function chapterSave(route){
  switchSlot({...gameData(),task:5,inside:true,upper:0,pantry:false,build:{day:1,paid:24,left:0},
   legacy:route?{stage:'done',path:route,personal:null}:blankLegacy(),club:blankClub(),
   district:{done:[],tips:0},shift,served:12,sales:[12,...Array(35).fill(0)],cash:17,
-  furniture:[],stock:[],tables:[null,null],starters:originalTables(),decor:[0,0],grant:0,
+  furniture:[],store:emptyStore(),stock:[],tables:[null,null],starters:originalTables(),decor:[0,0],grant:0,
   x:364,y:680,sitting:false,chair:0,face:1,hints:true});
 }
 function cheatPanel(){
@@ -40,7 +40,7 @@ function cheatPanel(){
  action('+100 серебряных',()=>{grant+=100;cash+=100;goal();saveGame()});
  action('Перейти к 18:00',()=>{tickClock((1080-shift.minute)/2);saveGame()},task!==5||shift.mode!=='open'||shift.minute>=1080);
  action('Закрыть смену',()=>{stopEntry();saveGame()},task!==5||shift.mode!=='open');
- action('Следующий вечер',()=>{nextDay();tickClock(300);stopEntry();saveGame()},shift.mode!=='closed'||stock.length>0);
+ action('Следующий вечер',()=>{nextDay();tickClock(300);stopEntry();saveGame()},shift.mode!=='closed'||stock.length>0||shelves()>0);
  action('Встреча с Весперой',()=>chapterSave(null));
  action('Клуб · Законный путь',()=>chapterSave('law'));
  action('Клуб · Теневой путь',()=>chapterSave('shadow'));

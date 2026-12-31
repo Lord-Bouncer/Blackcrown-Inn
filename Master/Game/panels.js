@@ -99,7 +99,7 @@ function ledgerTabs(page){
 }
 function ledgerHome(){
  const gauges=ui('div','extra gauges'),links=ui('div','extra shortcuts');
- gauges.append(meter('Репутация',fame(),10),meter('Порции',stock.length,capacity()));
+ gauges.append(meter('Репутация',fame(),10),meter('Порции',available(),capacity()));
  $('#stats').before(gauges,links);
  const link=(title,label,key,action)=>{
   const button=ui('button','',title);
