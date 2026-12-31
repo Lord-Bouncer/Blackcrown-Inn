@@ -72,6 +72,7 @@ const bromHeight=72;
 <script src="expansion.js"></script>
 <script src="district.js"></script>
 <script src="serving.js"></script>
+<script src="legacy.js"></script>
 <script>
 
 function goal(){
@@ -98,6 +99,7 @@ function actor(c,col,row,X,Y,h){
  c.drawImage(actors,sx,sy,sw,sh,X-w/2,Y-h,w,h)
 }
 function popup(kind,title,body,label,action,portrait=-1){
+ dlg.classList.remove('elfScene');
  $('#back').onclick=()=>dlg.close();
  dlg.querySelectorAll('.extra').forEach(b=>b.remove());
  $('#market').hidden=true;$('#ok').disabled=false;
@@ -149,6 +151,8 @@ map.onclick=e=>{
  if(plan)return;
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
  if(upper)return upperTap(a,b);
+ if(inside&&entrance!==null)return;
+ if(inside&&met()&&Math.abs(a-92)<29&&b>=178&&b<=279){path=[];dest=null;return companion()}
  if(inside&&served>=3&&Math.abs(a-122)<51&&Math.abs(b-99)<38)return notices();
  if(inside&&tapOrder(a,b))return;
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
@@ -162,6 +166,7 @@ function frame(now){
  const elapsed=Math.max(0,(now-last)/1000);last=now;
  let dt=Math.min(.05,elapsed);
  tickClock(Math.min(1,elapsed));
+ updateLegacy(now);
  if(!dlg.open&&dest){
  let budget=dt*155;
  while(budget>0&&path.length){let [a,b]=path[0],dx=a-x,dy=b-y,d=Math.hypot(dx,dy);face=Math.abs(dx)>Math.abs(dy)?dx<0?2:3:dy<0?1:0;
@@ -193,5 +198,5 @@ function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
 installLayout();setLevel(0);restore();goal();
-Promise.all([actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+Promise.all([elf,actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

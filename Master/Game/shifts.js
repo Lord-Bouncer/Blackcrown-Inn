@@ -101,6 +101,12 @@ function shiftPanel(){
   ...(repairToday()?[['Ремонт этажа',repairToday()+' сер.','expense']]:[]),
   ...(tips?[['Чаевые','+'+tips+' сер.','profit']]:[]),
   ['Изменение кассы',signed(revenue+tips-spent)+' сер.'],['Прибыль от продаж',signed(revenue-used)+' сер.','profit'],['В кошельке',cash+' сер.']],details.split('\n\n').at(-1));
+ if(due()||legacy.stage==='arrival'){
+  $('#ok').textContent='Вернуться в зал · Стук в дверь';
+  $('#ok').onclick=()=>{dlg.close();if(!inside)changeScene(true);else if(upper)enterFloor(0)};
+ }else if(renovated()&&fame()>=10&&legacy.stage==='hidden'){
+  $('#speech').textContent+=' Бром ждёт гостью после закрытия. Заверши смену не раньше 18:00.';
+ }
  if(shift.history.length)extraAction('История смен',historyPanel);
 }
 $('#clock').onclick=shiftPanel;

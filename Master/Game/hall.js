@@ -63,7 +63,11 @@ function hallAction(i,orderGuest){
   return sit(true,k);
  }
  if(i===6)return renovated()?enterFloor(1):estimate();
- if(i===2&&served)return tradePanel();
+ if(i===2&&served){
+  tradePanel();
+  if(legacy.path==='shadow'&&legacy.stage==='work')extraAction('Спросить о чёрной короне',password);
+  return;
+ }
  if(i===3)return cook(orderGuest);
  if(i===4)return supplies();
  if(i===1)return changeScene(false);
@@ -118,7 +122,7 @@ function drawHall(now){
   [321,()=>prop(1,63,254,178)],
   [362,()=>prop(4,373,311,105)],
  ];
- addFurniture(layers);
+ addFurniture(layers);drawElf(layers,now);
  tableService(layers,time,now);
  tables.forEach((g,i)=>{if(g)addVisitor(layers,time,g,i)});
  if(sitting){

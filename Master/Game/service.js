@@ -27,11 +27,12 @@ function accounts(d){
  return {income,expenses:expenses+furnishingCost(d.furniture)+(d.build?.paid||0)};
 }
 function gameData(){
- return {version:8,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:9,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
- const d=beforeDistrict(data);
- return d?.version===7?{...d,version:8,district:{tips:0,done:[]}}:d;
+ const q=beforeDistrict(data);
+ const d=q?.version===7?{...q,version:8,district:{tips:0,done:[]}}:q;
+ return d?.version===8?{...d,version:9,legacy:blankLegacy()}:d;
 }
 function beforeDistrict(data){
  const d=beforeExpansion(data);
@@ -92,7 +93,7 @@ function legacySave(d){
 function valid(data){
  const d=upgrade(data);
  const item=i=>Number.isInteger(i)&&i>=0&&i<36;
- if(!d||d.version!==8||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
+ if(!d||d.version!==9||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
   !Number.isSafeInteger(d.cash)||d.cash<0||!Number.isSafeInteger(d.served)||d.served<0||d.served>1e9||
   !Array.isArray(d.sales)||d.sales.length!==36||d.sales.some(n=>!Number.isInteger(n)||n<0)||
   d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>24||!d.stock.every(item)||
@@ -107,7 +108,7 @@ function valid(data){
   !Number.isFinite(g.departure)||g.departure>limit||(paid(g)&&(!d.sales[g.item]||g.departure<=0))))return false;
  if(d.tables.filter(cooked).length>1||d.tables.filter(paid).length>d.served)return false;
  const {income,expenses}=accounts(d);
- return validShift(d)&&validDistrict(d)&&d.cash===(d.task>=2?10:0)-(d.task>=3?5:0)+income+d.district.tips-expenses;
+ return validShift(d)&&validLegacy(d)&&validDistrict(d)&&d.cash===(d.task>=2?10:0)-(d.task>=3?5:0)+income+d.district.tips-expenses;
 }
 let protectSave=false;
 function saveGame(){
@@ -125,7 +126,7 @@ function restore(){
   if(!data)return;
   if(!valid(data))throw Error();
   const d=upgrade(data);
-  ({district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  ({legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
   installLayout();
   setLevel(renovated()?2:task===5?1:0);
   if(d.inside)changeScene(true);
@@ -147,6 +148,9 @@ function targetTable(){
  return j>=0?j:Math.max(0,tables.findIndex(Boolean));
 }
 function serviceGoal(){
+ if(legacy.stage==='arrival')return 'Кто-то открыл дверь…';
+ if(legacy.stage==='intro'||legacy.stage==='choice')return 'Поговори с Весперой у стойки';
+ if(evening()&&legacy.stage==='meeting')return 'Встреча · Подойди к Веспере';
  if(shift.mode==='closed')return 'Нажми на часы · Итоги дня';
  if(sitting)return 'Коснись пола, чтобы встать';
  const i=targetTable(),g=tables[i];
@@ -291,11 +295,13 @@ function serve(i=0){
  const bonus=g.invited?gratuity:0;
  if(bonus){district.done.push(g.kind);district.tips+=bonus}
  g.state='eating';cash+=total+bonus;served++;sales[g.item]++;
+ const booked=g.invited&&g.kind===4&&legacy.stage==='work'&&legacy.path==='law';
+ if(booked)legacy.stage='meeting';
  g.departure=Math.max(Date.now()+9000,...tables.filter(t=>paid(t)&&t!==g).map(t=>t.departure+travel+settle));
  goal();saveGame();
  const line=g.kind>=3?tales[g.kind-3][2]:['— Скажу ребятам в мастерской, что у вас снова кормят.','— Теперь и до северных ворот добегу. Спасибо, хозяин!','— Вот и согрелся. Пора проверять сети.'][g.kind];
  popup('Стол '+(i+1)+' · '+names[g.kind],served===1?'Первая выручка':'Заказ оплачен','','В зал');
- const tutorial=served===3?' Слева от фонаря появилась доска с просьбами гостей.':
+ const tutorial=booked?' Купец согласился на встречу. Поговори с Весперой после закрытия с 18:00.':served===3?' Слева от фонаря появилась доска с просьбами гостей.':
   served===1?' В ларе выбери «Дуэт» для двух заказов. В кошельке открылся магазин мебели.':'';
  panelRows([[food.name,'+'+food.price+' сер.'],[drink.name,'+'+drink.price+' сер.'],
   ...(bonus?[['Чаевые','+'+bonus+' сер.','profit']]:[]),
@@ -334,6 +340,14 @@ function openLedger(){
   if(furniture.length)rows.push(['Из них мебель',furnishingCost(furniture)+' сер.']);
   rows.push(['Оплачено заказов',served],['Репутация',standing()],'Первый зал');
   lines.forEach(line=>{const [key,...rest]=line.split(' · ');rows.push([key,rest.join(' · '),'orderRow'])});
+  if(renovated()){
+   rows.push('Наследие дяди');
+   const hintsByStage={hidden:fame()<10?'Репутация '+fame()+' / 10':'Закрой смену с 18:00 и зайди в зал',
+    arrival:'Стук в дверь',intro:'Поговори с гостьей у стойки',choice:'Поговори с Весперой',later:'Решение отложено',
+    work:legacy.path==='law'?'Обслужи купца по просьбе с доски':'Спроси Брома о чёрной короне',
+    meeting:'Встреча после закрытия с 18:00',done:'Зацепка · Северный брод'};
+   rows.push([legacy.path==='law'?'Честное дело':legacy.path==='shadow'?'Двойная жизнь':'Первый зал',hintsByStage[legacy.stage]]);
+  }
   rows.push(['Запас порций',stock.length+' / '+capacity()]);
   stores.forEach(line=>rows.push(line.split(' × ')));
  }
@@ -362,6 +376,7 @@ function openLedger(){
  }
 }
 $('#ledger').onclick=()=>{openLedger();if(inside&&served&&upper!==1)extraAction(upper?'Мебель для комнаты':'Мебель для зала',()=>shop());
+ if(inside&&!upper&&met())extraAction('Веспера · '+(titlesByPath[legacy.path]||'Наследие дяди'),companion);
  if(inside&&!upper&&served>=3)extraAction('Гости квартала',notices);
  if(upper)extraAction('Назначение комнаты',roomPanel);
  if(inside&&served&&!upper)extraAction(renovated()?'Подняться наверх':build?'Ремонт · '+remaining():'Смета Рудда',()=>renovated()?goHall(6):estimate());

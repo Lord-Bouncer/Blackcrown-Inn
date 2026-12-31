@@ -86,3 +86,8 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
  .kitchenTabs canvas{width:28px;height:28px}
  #dialog:has(.kitchenTabs) #stats canvas{width:44px;height:44px}
 }
+#dialog.elfScene #portrait{height:100%;width:auto;right:4px;filter:drop-shadow(-5px 0 7px #070914)}
+#dialog.elfScene #banner{min-height:clamp(115px,34vw,150px)}
+#dialog.elfScene :is(#heading,#category){max-width:60%}
+#dialog .decisionWarning{padding:10px 12px;border-left:3px solid #d5a451;background:#392c20;color:#f6d5a3;font:14px/1.45 system-ui}
+#dialog.elfScene button,#dialog.hasFace button{height:auto;min-height:46px;padding:9px}
