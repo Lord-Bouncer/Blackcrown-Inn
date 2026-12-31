@@ -12,7 +12,8 @@ function drawTray(){
  ctx.beginPath();ctx.ellipse(a,b+2,18,5,0,0,7);
  ctx.fillStyle='#653724';ctx.fill();ctx.strokeStyle='#2d190e';ctx.lineWidth=2;ctx.stroke();
  ctx.fillStyle='#db9c52';ctx.fillRect(a-16,b+1,32,1);
- dishAt(carried.item%3,a,b-5,31);
+ const dishes=tables.filter(cooked);
+ dishes.forEach((g,i)=>dishAt(g.item%3,a+(i-(dishes.length-1)/2)*13,b-5,dishes.length===1?31:22));
  ctx.restore();
 }
 function tableService(layers,time,now){
@@ -41,6 +42,7 @@ function tableService(layers,time,now){
 function tickets(){
  const result=[];
  const obstacles=layout.points.map(({sx,sy})=>[sx-24,sx+24,sy-62,sy+19]);
+ if(served)obstacles.push([0,105,347,389]);
  for(const {tx,ty,r,short} of layout.points){
   const half=short||r%2?30:62;
   obstacles.push([tx-half,tx+half,ty-(r%2&&!short?72:31),ty+12]);
@@ -66,7 +68,8 @@ function tapOrder(a,b){
  const ticket=tickets().find(t=>Math.abs(a-t.a)<=54&&Math.abs(b-t.b)<=27);
  if(!ticket)return false;
  const {g,i}=ticket;
- if(tables.some(cooked))goHall(desks[i]);
+ if(kitchenOpen&&waiting(g))kitchenDoor(g);
+ else if(tables.some(cooked))goHall(desks[i]);
  else goHall(3,null,null,g);
  return true;
 }

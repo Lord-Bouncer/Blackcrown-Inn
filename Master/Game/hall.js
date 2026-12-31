@@ -1,7 +1,7 @@
 // Floor coordinates use the same 512 × 768 logical units as the courtyard.
 const roomImages = ['../Art/Hall/H01.png','../Art/Hall/A01.png','../Art/Hall/A02.png',
  '../Art/Hall/A03.png','../Art/Hall/A04.png','../Art/Hall/A05.png','../Art/Hall/A06.png',
- '../Art/Hall/A07.png','../Art/Hall/hero-seat.png'].map(loadImage);
+ '../Art/Hall/A07.png','../Art/Hall/hero-seat.png','../Art/Hall/Fireplace.png'].map(loadImage);
 let inside=false, sitting=false, seatTime=0;
 
 const stools=[0,7,9],desks=[5,8,10];
@@ -24,7 +24,7 @@ function hallWalk(a,b){
 }
 function changeScene(toHall){
  if(toHall&&task!==5)return;
- upper=0;inside=toHall;
+ upper=0;inKitchen=false;inside=toHall;
  sitting=false;
  path=[];dest=null;
  x=inside?364:spots[4][3];y=inside?680:492;face=inside?1:0;
@@ -67,6 +67,8 @@ function hallAction(i,orderGuest){
   bromTalk();
   return;
  }
+ if(i===11)return openSideDoor(orderGuest);
+ if(i===3&&kitchenOpen)return popup('Первый зал','Камин','Котёл теперь на кухне. Вход слева от стойки.','На кухню',()=>kitchenDoor(tables.find(waiting)));
  if(i===3)return cook(orderGuest);
  if(i===4)return supplies();
  if(i===1)return changeScene(false);
@@ -76,8 +78,8 @@ function hallAction(i,orderGuest){
  };
  popup('Первый зал',hallSpots[i][0],lines[i],'Вернуться',null,i===2?1:-1);
 }
-$('#seat').onclick=()=>upper?roomPanel():sitting?sit(false):goHall(stools[targetTable()]);
-$('#leave').onclick=()=>upper?upperTap(256,548):goHall(1);
+$('#seat').onclick=()=>inKitchen?kitchenGo(tables.some(waiting)?1:tables.some(cooked)?3:4):upper?roomPanel():sitting?sit(false):goHall(stools[targetTable()]);
+$('#leave').onclick=()=>inKitchen?kitchenGo(0):upper?upperTap(256,548):goHall(1);
 function marks(){
  const points=[[6,420,102],[2,150,196],[3,312,105],[4,426,300],[1,364,741]];
  if(!sitting)layout.points.forEach(({sx,sy},i)=>{if(!tables[i])points.push([stools[i],sx,sy-31])});
@@ -121,7 +123,8 @@ function drawHall(now){
  prop(5,74,128,106);
  prop(6,174,90,32);
  glow(193,114,89,.35);
- prop(3,253,118,120);
+ if(served)drawKitchenDoor();
+ prop(kitchenOpen?9:3,253,118,120);
  kitchenLife(now);
  glow(312,218,101,.27+.025*Math.sin(now/113));
  drawPath();
@@ -145,10 +148,11 @@ function drawHall(now){
  if(sample)return;
  if(plan)return placeMarkers();
  drawOrder();
+ if(served)kitchenSign(53,370,'‹ Кухня');
  if(hints){
   ctx.fillStyle='#ffda91';ctx.strokeStyle='#332215';ctx.lineWidth=2;
   for(const [,a,b] of marks()){
-   const hot=(!tables.some(cooked)&&tables.some(waiting)&&a===312)||(!tables.some(Boolean)&&a===426);
+   const hot=(!tables.some(cooked)&&tables.some(waiting)&&a===312&&!kitchenOpen)||(!tables.some(Boolean)&&a===426);
    ctx.fillStyle=hot?'#ffcc52':'#fff0c8';
    ctx.beginPath();ctx.moveTo(a,b-6);ctx.lineTo(a+5,b);ctx.lineTo(a,b+6);ctx.lineTo(a-5,b);ctx.closePath();ctx.fill();ctx.stroke();
   }

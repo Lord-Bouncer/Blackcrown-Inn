@@ -66,6 +66,7 @@ const bromHeight=72;
 <script src="shifts.js"></script>
 <script src="trade.js"></script>
 <script src="provisions.js"></script>
+<script src="kitchen.js"></script>
 <script src="furniture.js"></script>
 <script src="finishes.js"></script>
 <script src="layout.js"></script>
@@ -86,7 +87,7 @@ function goal(){
  $('#goal').textContent=inside?serviceGoal():messages[task];
  $('#status').hidden=inside;
  $('#leave').textContent=upper===2?'На площадку':upper?'В зал':'Во двор';
- if(upper)upperGoal();
+ if(inKitchen)kitchenGoal();else if(upper)upperGoal();
  if(plan)showPlan();
  if(sample)sampleLabels();
  $('#status').textContent=task<5?'Первый огонь · '+task+' / 5':level===2?'Таверна · III':'Таверна · II';
@@ -107,7 +108,7 @@ function popup(kind,title,body,label,action,portrait=-1){
  dlg.querySelectorAll('.extra').forEach(b=>b.remove());
  $('#market').hidden=true;$('#ok').disabled=false;
  $('#reset').hidden=true;$('#files').hidden=true;
- $('#back').textContent=upper?'Назад':inside?'Назад в зал':'Назад во двор';
+ $('#back').textContent=inKitchen?'На кухню':upper?'Назад':inside?'Назад в зал':'Назад во двор';
  $('#category').textContent=kind;$('#heading').textContent=title;$('#speech').textContent=body;
  $('#portrait').style.display='none';
  if(portrait>=0)showFace(portrait);
@@ -132,6 +133,7 @@ function interact(i){
 }
 // Coordinates in a 512 × 768 yard. Footprint collisions, not sprite rectangles.
 function walk(a,b){
+ if(inKitchen)return kitchenWalk(a,b);
  if(upper)return upstairsWalk(a,b);
  if(inside)return hallWalk(a,b);
  if(b>=688)return b<=742&&a>=105&&a<=395;
@@ -143,7 +145,7 @@ function walk(a,b){
 const frontier=new Int32Array(128*192),parentCell=new Int32Array(frontier.length);
 let navMask,navLayout,navRoom;
 function navigationMask(){
- const room=inside?upper+1:0;
+ const room=inKitchen?4:inside?upper+1:0;
  if(navLayout===layout&&navRoom===room)return navMask;
  navMask=new Uint8Array(frontier.length);
  navRoom=room;navLayout=layout;
@@ -197,10 +199,12 @@ map.onclick=e=>{
  if(sample)return;
  if(plan)return;
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
+ if(inKitchen)return kitchenTap(a,b);
  if(upper)return upperTap(a,b);
  if(inside&&entrance!==null)return;
  if(inside&&met()&&Math.abs(a-92)<29&&b>=178&&b<=279){path=[];dest=null;return companion()}
  if(inside&&served>=3&&Math.abs(a-122)<51&&Math.abs(b-99)<38)return notices();
+ if(inside&&served&&(a<=53&&b>=270&&b<=421||a<=104&&b>=353&&b<=387))return kitchenDoor();
  if(inside&&tapOrder(a,b))return;
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
  let i=spots.findIndex((spot,id)=>(id!==0||task<5)&&(hit(spot)||(hints&&Math.hypot(a-spot[1],b-spot[2]+spot[6]+6)<24)));
@@ -219,12 +223,12 @@ function frame(now){
  if(path.length)faceRoute();
  while(budget>0&&path.length){let [a,b]=path[0],dx=a-x,dy=b-y,d=Math.hypot(dx,dy);
  if(d<=budget){x=a;y=b;path.shift()}else{x+=dx*budget/d;y+=dy*budget/d}budget-=d}
- step+=dt;if(!path.length){const {i,orderGuest}=dest;dest=null;if(i>=0){if(upper)upperAction(i);else if(inside)hallAction(i,orderGuest);else{face=[2,3,2,1,1][i];interact(i)}}saveGame()}}
+ step+=dt;if(!path.length){const {i,orderGuest}=dest;dest=null;if(i>=0){if(inKitchen)kitchenAction(i,orderGuest);else if(upper)upperAction(i);else if(inside)hallAction(i,orderGuest);else{face=[2,3,2,1,1][i];interact(i)}}saveGame()}}
  // Keep time and guest state current, but avoid repainting the obscured room.
  if(dlg.open&&paintedDialog)return requestAnimationFrame(frame);
  paintedDialog=dlg.open;
  ctx.setTransform(2,0,0,2,0,0);
- if(upper)drawUpper(now);else if(inside)drawHall(now);else drawYard(now);
+ if(inKitchen)drawKitchen(now);else if(upper)drawUpper(now);else if(inside)drawHall(now);else drawYard(now);
  requestAnimationFrame(frame)
 }
 function drawYard(now){
@@ -249,5 +253,5 @@ function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
 installLayout();setLevel(0);restore();goal();
-Promise.all([ingredientArt,wornHall,clubArt,elf,actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+Promise.all([kitchenArt,ingredientArt,wornHall,clubArt,elf,actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

@@ -132,7 +132,7 @@ function warmAir(a,b,now,scale){
  ctx.restore();
 }
 function kitchenLife(now){
- warmAir(312,184,now,1);
+ if(!kitchenOpen)warmAir(312,184,now,1);
  ctx.save();ctx.globalCompositeOperation='screen';
  for(let i=0;i<7;i++){
   const t=(now/840+i/7)%1;

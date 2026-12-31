@@ -12,7 +12,7 @@ function validLegacy(d){
  if(['hidden','arrival','intro'].includes(q.stage)&&q.personal!==null)return false;
  return q.stage==='hidden'||(d.build?.left===0&&d.sales.reduce((n,v,i)=>n+v*menu(i).points,0)>=10);
 }
-const inHall=()=>inside&&!upper&&!plan&&!sample;
+const inHall=()=>!inKitchen&&inside&&!upper&&!plan&&!sample;
 const evening=()=>shift.mode==='closed'&&shift.minute>=1080;
 const due=()=>legacy.stage==='hidden'&&renovated()&&fame()>=10&&evening();
 const met=()=>!['hidden','arrival'].includes(legacy.stage);

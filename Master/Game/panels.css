@@ -212,3 +212,6 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
  .binHint{font-size:12px}
  #dialog:has(.bins) #ok{font-size:14px}
 }
+#stats>div.recipeLine{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:5px}
+#stats .recipeLine canvas{width:42px;height:42px}
+.recipeLine small{display:block;color:#ceba9b;font:12px system-ui;letter-spacing:0;text-transform:none}

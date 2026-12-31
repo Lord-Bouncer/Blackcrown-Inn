@@ -35,7 +35,7 @@ function displayClock(){
  const label=shift.mode==='open'?'Открыто':shift.mode==='closing'?'Закрываемся':'Закрыто';
  $('#clock').textContent='День '+shift.day+' · '+clockText()+' · '+label+' ▾';
  $('#clock').dataset.mode=shift.mode;
- $('#title').textContent=upper?upperName():inside?'Первый зал':titles[level];
+ $('#title').textContent=inKitchen?'Кухня':upper?upperName():inside?'Первый зал':titles[level];
 }
 function finishDay(){
  if(shift.mode!=='closing'||tables.some(Boolean))return;
@@ -105,7 +105,7 @@ function shiftPanel(){
   ['Изменение кассы',signed(revenue+tips+fees-spent)+' сер.'],['Прибыль от продаж',signed(revenue-used)+' сер.','profit'],['В кошельке',cash+' сер.']],details.split('\n\n').at(-1));
  if(due()||legacy.stage==='arrival'){
   $('#ok').textContent='Вернуться в зал · Стук в дверь';
-  $('#ok').onclick=()=>{dlg.close();if(!inside)changeScene(true);else if(upper)enterFloor(0)};
+  $('#ok').onclick=()=>{dlg.close();if(!inside)changeScene(true);else if(inKitchen)exitKitchen();else if(upper)enterFloor(0)};
  }else if(renovated()&&fame()>=10&&legacy.stage==='hidden'){
   $('#speech').textContent+=' Бром ждёт гостью после закрытия. Заверши смену не раньше 18:00.';
  }
@@ -120,7 +120,7 @@ function shadeScene(){
  ctx.fillStyle='rgba(9,15,45,'+dark*(inside ? .30 : .47)+')';
  ctx.fillRect(0,0,512,768);
  ctx.globalCompositeOperation='screen';
- if(upper)glow(180,195,120,.35*dark);
+ if(inKitchen)glow(225,189,147,.4*dark);else if(upper)glow(180,195,120,.35*dark);
  else if(inside){
   glow(191,115,109,.30*dark);glow(310,220,135,.32*dark);
  }else{

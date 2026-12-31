@@ -17,7 +17,7 @@ function switchSlot(data){
 function chapterSave(route){
  const shift=firstDay();shift.mode='closed';shift.minute=1140;
  shift.history=[[1,12,72,60,36,0,0]];
- switchSlot({...gameData(),task:5,inside:true,upper:0,pantry:false,build:{day:1,paid:24,left:0},
+ switchSlot({...gameData(),task:5,inKitchen:false,inside:true,upper:0,pantry:false,build:{day:1,paid:24,left:0},
   legacy:route?{stage:'done',path:route,personal:null}:blankLegacy(),club:blankClub(),
   district:{done:[],tips:0},shift,served:12,sales:[12,...Array(35).fill(0)],cash:17,
   furniture:[],store:emptyStore(),stock:[],tables:[null,null],starters:originalTables(),decor:[0,0],grant:0,

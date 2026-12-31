@@ -99,7 +99,7 @@ function solve(items,hero=null){
   if(route.length<2)return {error:'Освободи вход'};
   points[tableNo(p)]={...pose,seat:xy(seat),service:xy(service),route:route.reverse()};
  }
- return {points,mask};
+ return {points,mask,sideDoor:xy(near(124,368,600))};
 }
 function installLayout(){
  layout=solve([...starters,...furniture]);

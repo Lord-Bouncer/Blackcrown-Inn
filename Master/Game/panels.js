@@ -106,14 +106,14 @@ function ledgerHome(){
   button.setAttribute('aria-label',label);button.prepend(icon(key));
   button.onclick=()=>{dlg.close();action()};links.append(button);
  };
- if(inside&&served&&upper!==1)link('Мебель',upper?'Мебель для комнаты':'Мебель для зала','chair',()=>shop());
- if(inside&&!upper&&served>=3)link('Гости квартала','Гости квартала','guests',notices);
- if(inside&&served&&!upper){
+ if(!inKitchen&&inside&&served&&upper!==1)link('Мебель',upper?'Мебель для комнаты':'Мебель для зала','chair',()=>shop());
+ if(!inKitchen&&inside&&!upper&&served>=3)link('Гости квартала','Гости квартала','guests',notices);
+ if(!inKitchen&&inside&&served&&!upper){
   const name=renovated()?'Подняться наверх':build?'Ремонт · '+remaining():'Смета Рудда';
   link(renovated()?'Наверх':name,name,'stairs',()=>renovated()?goHall(6):estimate());
  }
  if(upper)link('Комната','Назначение комнаты','home',roomPanel);
  link('Отчёт за день','Отчёт за день','quill',shiftPanel);
- if(inside&&!upper&&met())link('Веспера','Веспера · '+(titlesByPath[legacy.path]||'Наследие дяди'),'star',companion);
- if(inside&&!upper&&legacy.stage==='done')link('Книга клуба','Книга клуба','crown',clubPanel);
+ if(!inKitchen&&inside&&!upper&&met())link('Веспера','Веспера · '+(titlesByPath[legacy.path]||'Наследие дяди'),'star',companion);
+ if(!inKitchen&&inside&&!upper&&legacy.stage==='done')link('Книга клуба','Книга клуба','crown',clubPanel);
 }

@@ -27,14 +27,15 @@ function accounts(d){
  return {income,expenses:expenses+storedCost(d.store)+furnishingCost(d.furniture)+(d.build?.paid||0)};
 }
 function gameData(){
- return {version:11,store,...(testing?{grant}:{}),club,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
+ return {version:12,kitchenOpen,inKitchen,store,...(testing?{grant}:{}),club,legacy,district,build,upper,pantry,snapGrid,starters,decor,furniture,shift,task,inside,x,y,face,sitting,chair,hints,cash,served,tables,stock,sales};
 }
 function upgrade(data){
  const q=beforeDistrict(data);
  const d=q?.version===7?{...q,version:8,district:{tips:0,done:[]}}:q;
  const old=d?.version===8?{...d,version:9,legacy:blankLegacy()}:d;
  const v10=old?.version===9?{...old,version:10,club:blankClub()}:old;
- return v10?.version===10?{...v10,version:11,store:emptyStore()}:v10;
+ const v11=v10?.version===10?{...v10,version:11,store:emptyStore()}:v10;
+ return v11?.version===11?{...v11,version:12,kitchenOpen:false,inKitchen:false}:v11;
 }
 function beforeDistrict(data){
  const d=beforeExpansion(data);
@@ -95,7 +96,7 @@ function legacySave(d){
 function valid(data){
  const d=upgrade(data);
  const item=i=>Number.isInteger(i)&&i>=0&&i<36;
- if(!d||d.version!==11||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
+ if(!d||d.version!==12||!validExpansion(d)||!validFurniture(d)||!Array.isArray(d.decor)||d.decor.length!==2||!d.decor.every(i=>[0,1,2,3].includes(i))||!Number.isInteger(d.task)||d.task<0||d.task>5||
   !Number.isSafeInteger(d.cash)||d.cash<0||!Number.isSafeInteger(d.served)||d.served<0||d.served>1e9||
   !Array.isArray(d.sales)||d.sales.length!==36||d.sales.some(n=>!Number.isInteger(n)||n<0)||
   d.sales.reduce((a,b)=>a+b,0)!==d.served||!Array.isArray(d.stock)||d.stock.length>24||!d.stock.every(item)||
@@ -108,7 +109,9 @@ function valid(data){
  for(const g of d.tables)if(g!==null&&(!g||!item(g.item)||!Number.isInteger(g.kind)||g.kind<0||g.kind>=names.length||
   !(waiting(g)||cooked(g)||paid(g))||!Number.isFinite(g.arrivedAt)||g.arrivedAt>limit||
   !Number.isFinite(g.departure)||g.departure>limit||(paid(g)&&(!d.sales[g.item]||g.departure<=0))))return false;
- if(!validStore(d)||d.tables.filter(cooked).length>1||d.tables.filter(paid).length>d.served)return false;
+ if(typeof d.inKitchen!=='boolean'||typeof d.kitchenOpen!=='boolean'||(d.kitchenOpen&&!d.served)||
+  (d.inKitchen&&(!d.kitchenOpen||d.upper||!d.inside||d.sitting))||
+  !validStore(d)||(!d.kitchenOpen&&d.tables.filter(cooked).length>1)||d.tables.filter(paid).length>d.served)return false;
  const {income,expenses}=accounts(d);
  if(testing?!Number.isSafeInteger(d.grant)||d.grant<0:d.grant!==undefined)return false;
  return validShift(d)&&validLegacy(d)&&validDistrict(d)&&validClub(d)&&d.cash===(d.grant||0)+d.club.coins+(d.task>=2?10:0)-(d.task>=3?5:0)+income+d.district.tips-expenses;
@@ -129,10 +132,11 @@ function restore(){
   if(!data)return;
   if(!valid(data))throw Error();
   const d=upgrade(data);
-  ({grant=0,store,club,legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
+  ({grant=0,kitchenOpen,store,club,legacy,district,build,pantry,snapGrid,starters,decor,furniture,shift,task,cash,served,tables,stock,sales,hints,chair}=d);
   installLayout();
   setLevel(renovated()?2:task===5?1:0);
   if(d.inside)changeScene(true);
+  if(d.inKitchen)enterKitchen();
   if(d.upper)enterFloor(d.upper,true);
   if(Number.isFinite(d.x)&&Number.isFinite(d.y)&&walk(d.x,d.y)){
    x=d.x;y=d.y;face=[0,1,2,3].includes(d.face)?d.face:1;
@@ -163,7 +167,7 @@ function serviceGoal(){
  if(cooked(g))return 'Отнеси '+menu(g.item).food.acc+' · Стол '+(i+1);
  if(entering(g))return 'Гость идёт к столу '+(i+1);
  if(tables.filter(waiting).length===3)return 'Три заказа · Коснись метки блюда';
- if(waiting(g))return tables.filter(waiting).length>1?'Два заказа · Коснись метки блюда':'Приготовь '+menu(g.item).food.acc+' у очага';
+ if(waiting(g))return tables.filter(waiting).length>1?'Два заказа · Коснись метки блюда':'Приготовь '+menu(g.item).food.acc+(kitchenOpen?' на кухне':' у очага');
  return leaving(g)?'Гость уходит':'Заказ оплачен · +'+(menu(g.item).total+(g.invited?gratuity:0))+' сер.';
 }
 // Only one visitor uses the doorway at a time. Stock is reserved on entry.
@@ -253,9 +257,9 @@ function supplies(){
 }
 function cook(preferred){
  const carried=tables.findIndex(cooked);
- if(carried>=0)return popup('Кухня','Блюдо готово','Отнеси заказ к столу '+(carried+1)+'.');
+ if(carried>=0&&(!inKitchen||!tables.some(waiting)))return popup('Кухня','Блюдо готово','Отнеси заказ к столу '+(carried+1)+'.');
  const pending=tables.filter(waiting);
- if(!pending.length)return popup('Кухня','Очаг',available()?(rationed()&&!stock.length?'Лимит выдачи на сегодня исчерпан. Измени его в ларе или закрой смену.':'Ждём нового гостя.'):'Новых заказов нет. Припасы можно купить в ларе справа.');
+ if(!pending.length)return popup('Кухня',inKitchen?'Плита':'Очаг',available()?(rationed()&&!stock.length?'Лимит выдачи на сегодня исчерпан. Измени его в ларе или закрой смену.':'Ждём нового гостя.'):inKitchen?'Пока нет заказов. Припасы на полках слева.':'Новых заказов нет. Припасы можно купить в ларе справа.');
  let g=pending.includes(preferred)?preferred:pending[0];
  function describe(){
   const {food,drink}=menu(g.item);
@@ -266,11 +270,15 @@ function cook(preferred){
   plateLine(g.item);
  }
  popup('Кухня','','','Приготовить',()=>{
-  if(!waiting(g)||!tables.includes(g)||tables.some(cooked))return;
+  if(!waiting(g)||!tables.includes(g)||(!inKitchen&&tables.some(cooked)))return;
   g.state='cooked';goal();saveGame();
  });
  describe();
  if(pending.length>1){
+  if(inKitchen)extraAction('Приготовить все · '+pending.length,()=>{
+   for(const order of pending)if(tables.includes(order)&&waiting(order))order.state='cooked';
+   goal();saveGame();
+  });
   const tabs=document.createElement('div');tabs.className='extra kitchenTabs';
   $('#stats').before(tabs);
   const buttons=pending.map(order=>{
@@ -314,7 +322,7 @@ function serve(i=0){
  const line=g.kind>=3?tales[g.kind-3][2]:['— Скажу ребятам в мастерской, что у вас снова кормят.','— Теперь и до северных ворот добегу. Спасибо, хозяин!','— Вот и согрелся. Пора проверять сети.'][g.kind];
  popup('Стол '+(i+1)+' · '+names[g.kind],served===1?'Первая выручка':'Заказ оплачен','','В зал');
  const tutorial=booked?' Купец согласился на встречу. Поговори с Весперой после закрытия с 18:00.':served===3?' Слева от фонаря появилась доска с просьбами гостей.':
-  served===1?' В ларе можно купить «Дуэт» или запас на несколько дней. Мебель доступна в кошельке.':'';
+  served===1?' Слева от стойки открылась кухня. В ларе доступны «Дуэт» и запас на дни.':'';
  panelRows([[food.name,'+'+food.price+' сер.'],[drink.name,'+'+drink.price+' сер.'],
   ...(bonus?[['Чаевые','+'+bonus+' сер.','profit']]:[]),
   ['Получено','+'+(total+bonus)+' сер.','profit'],['Себестоимость',cost+' сер.'],
@@ -392,9 +400,9 @@ function openLedger(page='home'){
   return;
  }
  panelRows(lines.map(line=>{const [key,...rest]=line.split(' · ');return [key,rest.join(' · '),'orderRow']}),
-  inside&&!upper?'Коснись заказа, чтобы подойти к очагу или гостю.':'Для подачи вернись в зал.');
+  inside&&!upper?(kitchenOpen?'Коснись заказа, чтобы подойти к плите или гостю.':'Коснись заказа, чтобы подойти к очагу или гостю.'):'Для подачи вернись в зал.');
  if(inside&&!upper){
-  const carrying=tables.some(cooked);
+  const carrying=!kitchenOpen&&tables.some(cooked);
   dlg.querySelectorAll('.orderRow').forEach((row,i)=>{
    const g=tables[i];
    if(!g||paid(g))return;
@@ -404,12 +412,17 @@ function openLedger(page='home'){
    const name=document.createElement('strong'),action=document.createElement('span');
    name.textContent='Стол '+(i+1)+' · '+names[g.kind]+(g.invited?' · +2 сер.':'');
    action.textContent=menu(g.item).food.name+' · '+menu(g.item).drink.name+'   ·   '+
-    (cooked(g)?'Подать ›':carrying?'Поднос занят':'К очагу ›');
+    (cooked(g)?'Подать ›':carrying?'Поднос занят':kitchenOpen?'К плите ›':'К очагу ›');
    button.append(name,action);
    button.onclick=()=>{
     if(tables[i]!==g||paid(g))return;
     dlg.close();
-    if(cooked(g))goHall(desks[i]);
+    if(cooked(g)){
+     if(inKitchen)exitKitchen();
+     goHall(desks[i]);
+    }
+    else if(inKitchen)kitchenGo(1,g);
+    else if(kitchenOpen)kitchenDoor(g);
     else goHall(3,null,null,g);
    };
    row.replaceWith(button);
@@ -420,6 +433,7 @@ $('#ledger').onclick=()=>openLedger();
 $('#guide').onclick=()=>{
  if(testing)return cheatPanel();
  popup('Blackcrown Inn','Управление',upper?'Коснись двери для перехода. Выбери назначение комнаты через книгу хозяина. Переноси вещи между этажами через хранение. Для подачи блюда спустись в зал.':inside?
+ kitchenOpen?'Коснись заказа, чтобы пройти на кухню. Плита готовит одно блюдо или сразу все. Заказы с галочкой можно разносить в любом порядке. На столе лежат рецепты, полки и ларь открывают общий запас.':
  'Ларь — закупка. Очаг — готовка. Для подачи коснись гостя. Бром разносит напитки.\n\nКошелёк — заказы и управление залом. Часы — завершение смены.':
  'Коснись земли, чтобы идти. Нажми на предмет, и герой сам подойдёт. Золотой ромб показывает цель. Нажми на кошелёк, чтобы открыть книгу хозяина.',
  hints?'Скрыть метки':'Показать метки',()=>{hints=!hints;saveGame()});
