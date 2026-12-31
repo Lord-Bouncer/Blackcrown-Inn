@@ -39,7 +39,8 @@ function drawWalkingGuest(pos,elapsed,kind){
  ctx.globalAlpha=Math.min(1,Math.max(0,(730-bottom)/50+Math.abs(left-364)/48));
  ctx.fillStyle='#100c0988';
  ctx.beginPath();ctx.ellipse(left,bottom-1,16,5,0,0,Math.PI*2);ctx.fill();
- if(kind){
+ if(kind>=3)localSprite(kind,[0,1,1,2][row],frame,left,bottom,row===2);
+ else if(kind){
   const base=[280,550,822,1092][row];
   ctx.drawImage(kind===1?courier:fisher,51+frame*275,base-268,192,270,Math.round(left)-27,Math.round(bottom)-76,54,76);
  }else
@@ -57,7 +58,7 @@ function addVisitor(layers,now,g,i){
   layers.push([pos.bottom,()=>drawWalkingGuest(pos,elapsed,g.kind)]);
  }else{
   const offset=reverse?1+elapsed/settle:1-(now-g.arrivedAt+settle)/settle;
-  seatLayer(layers,i,g.kind,22*Math.max(0,Math.min(1,offset))**2);
+  seatLayer(layers,i,g.kind,22*Math.max(0,Math.min(1,offset))**2,paid(g)&&!reverse&&now%2300<950);
  }
 }
 

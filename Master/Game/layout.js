@@ -110,12 +110,13 @@ function installLayout(){
   aisles[i]=route;
  });
 }
-function seatLayer(layers,i,person,offset){
+function seatLayer(layers,i,person,offset,eating=false){
  const {sx,sy,r}=layout.points[i];
  layers.push([sy+25,()=>{
   ctx.save();ctx.translate(sx,sy-59+offset);
   if(r===2)ctx.scale(-1,1);
-  if(r%2){
+  if(person>=3)localSprite(person,3,r===1?1:r===3?2:eating?3:0,0,73);
+  else if(r%2){
    const col=person+1;
    ctx.drawImage(seating,Math.round(col*443.5),r===1?0:444,443,443,-42,-5,84,84);
   }else if(person<=0)ctx.drawImage(person<0?roomImages[8]:visitorSeat,338,148,521,991,-19,0,39,75);

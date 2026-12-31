@@ -43,7 +43,7 @@ function sit(value,index=0){
  seatTime=performance.now();face=3;
  goal();saveGame();
 }
-function goHall(i,a,b){
+function goHall(i,a,b,orderGuest){
  if(sitting){
   const previous=chair;
   sit(false);
@@ -53,9 +53,9 @@ function goHall(i,a,b){
  if(k>=0&&tables[k])i=desks[k];
  const [u,v]=i>=0?hallSpots[i].slice(3,5):[a,b];
  path=route(u,v);
- dest={i,u,v};
+ dest={i,u,v,orderGuest};
 }
-function hallAction(i){
+function hallAction(i,orderGuest){
  face=1;
  const k=Math.max(stools.indexOf(i),desks.indexOf(i));
  if(k>=0){
@@ -64,7 +64,7 @@ function hallAction(i){
  }
  if(i===6)return renovated()?enterFloor(1):estimate();
  if(i===2&&served)return tradePanel();
- if(i===3)return cook();
+ if(i===3)return cook(orderGuest);
  if(i===4)return supplies();
  if(i===1)return changeScene(false);
  const lines={
@@ -103,11 +103,12 @@ function prop(id,left,top,width){
 }
 function drawHall(now){
  ctx.drawImage(roomBackground(),0,0,512,768);
- drawRepairs(now);
+ drawRepairs(now);drawBoard();
  prop(5,74,128,106);
  prop(6,174,90,32);
  glow(193,114,89,.35);
  prop(3,253,118,120);
+ kitchenLife(now);
  glow(312,218,101,.27+.025*Math.sin(now/113));
  drawPath();
  // Sort by the contact point on the floor, independently of sprite height.

@@ -70,6 +70,7 @@ const bromHeight=72;
 <script src="layout.js"></script>
 <script src="panels.js"></script>
 <script src="expansion.js"></script>
+<script src="district.js"></script>
 <script>
 
 function goal(){
@@ -148,6 +149,7 @@ map.onclick=e=>{
  if(plan)return;
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
  if(upper)return upperTap(a,b);
+ if(inside&&served>=3&&Math.abs(a-122)<51&&Math.abs(b-99)<38)return notices();
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
  let i=spots.findIndex((spot,id)=>(id!==0||task<5)&&(hit(spot)||(hints&&Math.hypot(a-spot[1],b-spot[2]+spot[6]+6)<24)));
  if(b<447&&i<0){$('#goal').textContent='Для прогулки открыт передний двор';setTimeout(goal,1700);return}
@@ -163,7 +165,7 @@ function frame(now){
  let budget=dt*155;
  while(budget>0&&path.length){let [a,b]=path[0],dx=a-x,dy=b-y,d=Math.hypot(dx,dy);face=Math.abs(dx)>Math.abs(dy)?dx<0?2:3:dy<0?1:0;
  if(d<=budget){x=a;y=b;path.shift()}else{x+=dx*budget/d;y+=dy*budget/d}budget-=d}
- step+=dt;if(!path.length){let i=dest.i;dest=null;if(i>=0){if(upper)upperAction(i);else if(inside)hallAction(i);else{face=[2,3,2,1,1][i];interact(i)}}saveGame()}}
+ step+=dt;if(!path.length){const {i,orderGuest}=dest;dest=null;if(i>=0){if(upper)upperAction(i);else if(inside)hallAction(i,orderGuest);else{face=[2,3,2,1,1][i];interact(i)}}saveGame()}}
  ctx.setTransform(2,0,0,2,0,0);
  if(upper)drawUpper(now);else if(inside)drawHall(now);else drawYard(now);
  requestAnimationFrame(frame)
@@ -190,5 +192,5 @@ function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
 installLayout();setLevel(0);restore();goal();
-Promise.all([actors,works,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+Promise.all([actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

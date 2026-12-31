@@ -51,7 +51,7 @@ with sync_playwright() as pw:
  assert p.evaluate("""()=>{
  const old={...gameData(),version:5,cash:15,furniture:[{id:1,u:416,v:464,r:0},{id:1,u:416,v:496,r:0}]};
  const d=upgrade(old);
- return valid(old)&&valid(d)&&d.version===7&&d.cash===15&&d.furniture.every(p=>p.u!==null)&&!overlap(...d.furniture.map(box))
+ return valid(old)&&valid(d)&&d.version===8&&d.cash===15&&d.furniture.every(p=>p.u!==null)&&!overlap(...d.furniture.map(box))
  }""")
  assert not errors,errors
  print('Barrel four angles, collisions, grid, free mode, persistence and migration PASS')

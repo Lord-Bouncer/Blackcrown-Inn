@@ -59,3 +59,20 @@
 }
 dialog#dialog:has(#market:not([hidden])){padding-top:0}
 #stats progress{accent-color:#e0ac59;width:100%;margin-top:12px}
+#dialog .requests button{display:flex;align-items:center;text-align:left;padding:7px;gap:12px;background:linear-gradient(115deg,#373128,#171b1e);min-height:75px}
+.requests canvas{width:60px;height:60px;filter:drop-shadow(0 3px 4px #08080c)}
+.requests strong,.requests span,.requests small{display:block}
+.requests strong{font:18px Georgia;color:#ffe4ad}
+.requests span span{font:14px/1.5 system-ui;color:#e5dfd3}
+.requests small{font:600 12px system-ui;color:#ecc07a;letter-spacing:0;text-transform:none}
+#dialog .requests button.done{opacity:.82;background:#192824}
+.requests .done small{color:#8edabb}
+#dialog .requests p{color:#eac383;font:14px system-ui;text-align:center}
+@media(max-height:680px){
+ #dialog .requests button{gap:7px;min-height:65px;padding:4px}
+ .requests canvas{width:48px;height:48px}
+ .requests strong{font-size:16px}
+}
+#dialog .orderRoute{display:grid;gap:3px;text-align:left;padding:8px 10px;background:linear-gradient(110deg,#3b3024,#191d20)}
+.orderRoute strong{font:16px Georgia;color:#ffe1a3}
+.orderRoute span{font:13px system-ui;color:#eee0cf}
