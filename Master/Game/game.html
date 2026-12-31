@@ -71,6 +71,7 @@ const bromHeight=72;
 <script src="panels.js"></script>
 <script src="expansion.js"></script>
 <script src="district.js"></script>
+<script src="serving.js"></script>
 <script>
 
 function goal(){
@@ -98,7 +99,6 @@ function actor(c,col,row,X,Y,h){
 }
 function popup(kind,title,body,label,action,portrait=-1){
  $('#back').onclick=()=>dlg.close();
- $('#otherOrder')?.remove();
  dlg.querySelectorAll('.extra').forEach(b=>b.remove());
  $('#market').hidden=true;$('#ok').disabled=false;
  $('#reset').hidden=true;$('#files').hidden=true;
@@ -150,6 +150,7 @@ map.onclick=e=>{
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
  if(upper)return upperTap(a,b);
  if(inside&&served>=3&&Math.abs(a-122)<51&&Math.abs(b-99)<38)return notices();
+ if(inside&&tapOrder(a,b))return;
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
  let i=spots.findIndex((spot,id)=>(id!==0||task<5)&&(hit(spot)||(hints&&Math.hypot(a-spot[1],b-spot[2]+spot[6]+6)<24)));
  if(b<447&&i<0){$('#goal').textContent='Для прогулки открыт передний двор';setTimeout(goal,1700);return}

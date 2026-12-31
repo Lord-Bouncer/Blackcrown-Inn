@@ -119,12 +119,13 @@ function drawHall(now){
   [362,()=>prop(4,373,311,105)],
  ];
  addFurniture(layers);
+ tableService(layers,time,now);
  tables.forEach((g,i)=>{if(g)addVisitor(layers,time,g,i)});
  if(sitting){
   const progress=Math.max(0,Math.min(1,(now-seatTime)/190));
   seatLayer(layers,chair,-1,22*(1-progress)**2);
  }
- else layers.push([y,drawHero]);
+ else layers.push([y,()=>{drawHero();drawTray()}]);
  layers.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw());
  shadeScene();
  if(sample)return;

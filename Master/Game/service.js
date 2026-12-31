@@ -153,8 +153,8 @@ function serviceGoal(){
  if(!g)return served?'Выбери меню в ларе':'Открой ларь справа от очага';
  if(cooked(g))return 'Отнеси '+menu(g.item).food.acc+' · Стол '+(i+1);
  if(entering(g))return 'Гость идёт к столу '+(i+1);
- if(tables.filter(waiting).length===3)return 'Три заказа · Выбери у очага';
- if(waiting(g))return tables.filter(waiting).length>1?'Два заказа · Выбери у очага':'Приготовь '+menu(g.item).food.acc+' у очага';
+ if(tables.filter(waiting).length===3)return 'Три заказа · Коснись метки блюда';
+ if(waiting(g))return tables.filter(waiting).length>1?'Два заказа · Коснись метки блюда':'Приготовь '+menu(g.item).food.acc+' у очага';
  return leaving(g)?'Гость уходит':'Заказ оплачен · +'+(menu(g.item).total+(g.invited?gratuity:0))+' сер.';
 }
 // Only one visitor uses the doorway at a time. Stock is reserved on entry.
@@ -255,15 +255,25 @@ function cook(preferred){
  });
  describe();
  if(pending.length>1){
-  const next=()=>pending[(pending.indexOf(g)+1)%pending.length];
-  const button=document.createElement('button');
-  button.id='otherOrder';
-  function toggleLabel(){
-   const alt=next();
-   button.textContent='Выбрать стол '+(tables.indexOf(alt)+1)+' · '+menu(alt.item).food.name;
+  const tabs=document.createElement('div');tabs.className='extra kitchenTabs';
+  $('#stats').before(tabs);
+  const buttons=pending.map(order=>{
+   const button=document.createElement('button');
+   const title=document.createElement('strong');
+   title.textContent='Стол '+(tables.indexOf(order)+1);
+   button.append(plate(order.item%3),title,menu(order.item).food.name);
+   button.onclick=()=>{g=order;describe();select()};
+   tabs.append(button);
+   return button;
+  });
+  function select(){
+   const current=pending.indexOf(g);
+   buttons.forEach((button,j)=>{
+    button.setAttribute('aria-pressed',j===current);
+    button.id=j===(current+1)%buttons.length?'otherOrder':'';
+   });
   }
-  button.onclick=()=>{g=next();describe();toggleLabel()};
-  toggleLabel();$('#back').before(button);
+  select();
  }
 }
 function serve(i=0){
@@ -284,10 +294,15 @@ function serve(i=0){
  g.departure=Math.max(Date.now()+9000,...tables.filter(t=>paid(t)&&t!==g).map(t=>t.departure+travel+settle));
  goal();saveGame();
  const line=g.kind>=3?tales[g.kind-3][2]:['— Скажу ребятам в мастерской, что у вас снова кормят.','— Теперь и до северных ворот добегу. Спасибо, хозяин!','— Вот и согрелся. Пора проверять сети.'][g.kind];
- popup('Стол '+(i+1)+' · +'+(total+bonus)+' сер.',served===1?'Первая выручка':'Заказ оплачен',
-  line+(bonus?'\nЧаевые за заказ квартала +'+bonus+' сер.':'')+'\n\n'+food.name+' +'+food.price+' · '+drink.name+' +'+drink.price+'\nПрипасы −'+cost+' · Прибыль '+(total-cost)+' сер.\nРепутация +'+points+' · В кошельке '+cash+' сер.'+
-  (served===3?'\n\nСлева от фонаря появилась доска с просьбами гостей.':'')+
-  (served===1?'\n\nВ ларе выбери «Дуэт» для двух заказов. В кошельке открылся магазин мебели.':''),'К столу');
+ popup('Стол '+(i+1)+' · '+names[g.kind],served===1?'Первая выручка':'Заказ оплачен','','В зал');
+ const tutorial=served===3?' Слева от фонаря появилась доска с просьбами гостей.':
+  served===1?' В ларе выбери «Дуэт» для двух заказов. В кошельке открылся магазин мебели.':'';
+ panelRows([[food.name,'+'+food.price+' сер.'],[drink.name,'+'+drink.price+' сер.'],
+  ...(bonus?[['Чаевые','+'+bonus+' сер.','profit']]:[]),
+  ['Получено','+'+(total+bonus)+' сер.','profit'],['Себестоимость',cost+' сер.'],
+  [bonus?'Прибыль с чаевыми':'Прибыль',(total+bonus-cost)+' сер.','profit'],
+  ['Репутация','+'+points],['В кошельке',cash+' сер.']],line+tutorial);
+ plateLine(g.item);
 }
 function openLedger(){
  const {income,expenses}=accounts(gameData());
@@ -395,43 +410,3 @@ $('#file').onchange=async e=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});
 window.addEventListener('pagehide',saveGame);
-// Small original pixel icons, drawn in logical game coordinates.
-const icons={
- roast:['.........ww.','........wwww','...kkkk.kw..','..kgaookk...','.kggoaook...','.kaoaaoak...','..kaoaak....','wkkbbbkkwww.','.sssssssss..','..kkkkkkk...'],
- cider:['..kkkkkk..','..kwwwwk..','..kggggkkk','..krogrk.k','..krorrk.k','..krorrkkk','..krrrrk..','..kssssk..','..kkkkkk..'],
-
- mug:['.wwwwww...','wwwwwwww..','kggggggkkk','kgagagak.k','kgaaagak.k','kgaaagak.k','kgaaagakkk','kgagagak..','kssssssk..','.kkkkkk...'],
- soup:['...w...w....','..w...w.....','...w...w....','..kkkkkkkk..','.kggoggagok.','kgogggoggagk','kssssssssssk','.kbbbbbbbbk.','..kbaaabbk..','...kkkkkk...']
-};
-const palette={r:'#b32919',k:'#291813',a:'#b87737',b:'#79432e',s:'#f6c684',g:'#f9a22c',o:'#d44e1b',w:'#fff4ce'};
-function icon(name,cx,cy,size){
- const rows=icons[name];
- rows.forEach((row,j)=>[...row].forEach((ch,i)=>{
-  if(ch==='.')return;
-  ctx.fillStyle=palette[ch];ctx.fillRect(Math.round(cx+(i-row.length/2)*size),Math.round(cy+(j-rows.length/2)*size),size,size);
- }));
-}
-icons.fish=['......w.....','..ggg..gg..g','.gswsggggggg','gsksggsggggg','.ggggagaa..g','...aaaa.....','wwwwwwwwwwww','.ssssssssss.'];
-icons.kvass=['...gggg...','...kaak...','..kaaaak..','.kaabbabk.','.ksbbbbbk.','.ksbbbbbk.','.kabbbbbk.','..kkkkkk..'];
-function drawTray(){
- const carried=tables.find(cooked);
- if(carried)icon(menu(carried.item).food.icon,x+20,y-38,2);
-}
-function drawOrder(){
- tables.forEach((g,i)=>{
-  if(!g||leaving(g))return;
-  const {food,drink}=menu(g.item),{tx,ty,sx,sy,r}=layout.points[i];
-  if(cooked(g)&&!sitting)drawTray();
-  if(entering(g))return;
-  if(Date.now()>=g.arrivedAt+pour||paid(g))icon(drink.icon,tx+12,ty-(i===2?24:29),2);
-  if(paid(g)){icon(food.icon,tx-12,ty-(i===2?23:27),2);warmAir(tx-12,ty-(i===2?31:35),performance.now(),.72)}
-  else{
-   ctx.save();ctx.textAlign='left';ctx.translate(sx,sy-89);
-   ctx.fillStyle='#11191bf5';ctx.strokeStyle=cooked(g)?'#ffcd68':'#b99058';ctx.lineWidth=2;
-   ctx.beginPath();ctx.roundRect(-38,-21,76,42,9);ctx.fill();ctx.stroke();
-   if(g.invited){ctx.fillStyle='#f8c667';ctx.beginPath();ctx.arc(32,-15,6,0,7);ctx.fill()}
-   ctx.fillStyle='#ffdc96';ctx.font='bold 20px Georgia';ctx.fillText(String(i+1),-29,7);
-   icon(food.icon,8,0,3);ctx.restore();
-  }
- });
-}

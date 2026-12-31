@@ -182,10 +182,15 @@ function drawFixture(layers,p){
   layers.push([sy+24,()=>prop(7,sx-19,sy-15,38)],[ty+26,()=>{
    if(short)paintPiece(ctx,3,tx,ty+27,64);
    else if(r%2){
-    // End-on view: far legs, oak top and near apron retain their vertical orientation.
-    ctx.drawImage(roomImages[2],tx-32,ty-76,64,58);
-    ctx.drawImage(roomImages[2],0,0,roomImages[2].width,roomImages[2].height*.44,tx-32,ty-76,64,98);
-    ctx.drawImage(roomImages[2],0,roomImages[2].height*.44,roomImages[2].width,roomImages[2].height*.56,tx-32,ty+22,64,36);
+    // Preserve the grain and thickness of the oak when viewed lengthwise.
+    const oak=roomImages[2];
+    ctx.drawImage(oak,0,151,816,192,tx-32,ty-60,64,33);
+    ctx.drawImage(oak,0,151,816,192,tx-32,ty+22,64,33);
+    ctx.fillStyle='#332215';ctx.fillRect(tx-30,ty-75,60,98);
+    for(let j=0;j<4;j++){
+     ctx.drawImage(oak,86,14,644,101,tx-28,ty-74+22*j,56,22);
+    }
+    ctx.drawImage(oak,0,115,816,38,tx-32,ty+14,64,9);
    }else prop(2,tx-66,ty-29,132);
   }]);
  }else layers.push([v,()=>{

@@ -114,7 +114,7 @@ function shadeScene(){
  ctx.globalCompositeOperation='screen';
  if(upper)glow(180,195,120,.35*dark);
  else if(inside){
-  glow(191,115,130,.39*dark);glow(310,220,174,.48*dark);
+  glow(191,115,109,.30*dark);glow(310,220,135,.32*dark);
  }else{
   glow(spots[4][1],spots[4][2],116,.38*dark);
  }

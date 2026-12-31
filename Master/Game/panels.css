@@ -76,3 +76,13 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
 #dialog .orderRoute{display:grid;gap:3px;text-align:left;padding:8px 10px;background:linear-gradient(110deg,#3b3024,#191d20)}
 .orderRoute strong{font:16px Georgia;color:#ffe1a3}
 .orderRoute span{font:13px system-ui;color:#eee0cf}
+.kitchenTabs{display:flex;gap:6px;margin:0 0 8px}
+#dialog .kitchenTabs button{flex:1;min-width:0;margin:0;padding:5px 1px 7px;display:grid;justify-items:center;gap:2px;color:#cebfaa;font:12px system-ui}
+.kitchenTabs canvas{width:37px;height:37px}
+.kitchenTabs strong{font:16px Georgia;color:#ffdea4}
+#dialog .kitchenTabs button[aria-pressed=true]{background:linear-gradient(#624729,#392817);border-color:#f6cb77;color:#fff4d6;box-shadow:inset 0 0 0 2px #33200e,inset 0 -4px #d8a04f}
+#dialog:has(.kitchenTabs) #stats canvas{width:55px;height:55px}
+@media(max-height:650px){
+ .kitchenTabs canvas{width:28px;height:28px}
+ #dialog:has(.kitchenTabs) #stats canvas{width:44px;height:44px}
+}
