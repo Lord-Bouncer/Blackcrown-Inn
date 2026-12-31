@@ -9,24 +9,34 @@ const catalog=[
 // 4 and 5 are the permanent table identities, never products.
 catalog[6]={name:'Стеллаж припасов',cost:6,crop:[10,120,700,400]};
 catalog[7]={name:'Малый ящик',cost:3,crop:[818,130,350,390]};
-const isTable=id=>id>=3&&id<=5;
+catalog[8]={...catalog[3],name:'Малый стол · IV'};
+catalog[9]={...catalog[3],name:'Малый стол · V'};
+const isTable=id=>id>=3&&id<=5||id===8||id===9;
 const sameRoom=p=>!!p.room===(upper===2);
 function canAdd(id,list){
- return list.length<18||[3,6,7].includes(id)&&!list.some(p=>p.id===id);
+ return list.length<18||[3,6,7,8,9].includes(id)&&!list.some(p=>p.id===id);
 }
 let furniture=[],plan=null;
 function furnishingCost(items){
  return items.reduce((sum,p)=>sum+catalog[p.id].cost,0);
 }
 function validFurniture(d){
- if(!Array.isArray(d.furniture)||d.furniture.length>21||(d.task<5&&d.furniture.length))return false;
- if(d.furniture.filter(p=>p?.id===3).length>1||typeof d.snapGrid!=='boolean'||!Array.isArray(d.starters)||d.starters.length!==2)return false;
+ if(!Array.isArray(d.furniture)||d.furniture.length>23||(d.task<5&&d.furniture.length))return false;
+ let gap=false;
+ for(const id of [3,8,9]){
+  const pieces=d.furniture.filter(p=>p?.id===id);
+  if(pieces.length>1)return false;
+  if(!pieces.length||pieces[0].u===null)gap=true;
+  else if(gap)return false;
+ }
+ if(typeof d.snapGrid!=='boolean'||!Array.isArray(d.starters)||d.starters.length!==2)return false;
  const pieces=[...d.starters,...d.furniture];
- return pieces.every((p,i)=>p&&(i<2?p.id===4+i:[0,1,2,3,6,7].includes(p.id))&&(!p.room||p.room===true&&!isTable(p.id)&&p.u!==null)&&[0,1,2,3].includes(p.r)&&
+ return pieces.every((p,i)=>p&&(i<2?p.id===4+i:[0,1,2,3,6,7,8,9].includes(p.id))&&(!p.room||p.room===true&&!isTable(p.id)&&p.u!==null)&&[0,1,2,3].includes(p.r)&&
   (i>=2&&p.u===null&&p.v===null||Number.isInteger(p.u)&&Number.isInteger(p.v)))&&!solve(pieces).error&&!chamberCheck(pieces)&&
   d.furniture.every((p,i)=>i<18||canAdd(p.id,d.furniture.slice(0,i)));
 }
 function paintPiece(c,id,u,v,width){
+ if(smallTable(id))id=3;
  const crop=catalog[id].crop,h=Math.round(width*crop[3]/crop[2]);
  c.drawImage(id>=6?works:furnishings,...crop,u-width/2,v-h,width,h);
 }
@@ -35,10 +45,14 @@ function shop(owned=false){
  popup('Кошелёк · '+cash+' сер.',owned?'Моя мебель':upper?'Мебель для комнаты':'Мебель для зала',
   owned?'Выбери предмет для перестановки.':'Выбери предмет для примерки.',
   owned?'В магазин':'Моя мебель · '+(furniture.length+2),()=>shop(!owned));
+ if(!owned&&!upper){
+  $('#ok').before(extraAction('Украшения и скамьи',()=>decorShop()));
+  if(renovated())extraAction('Расстановка вдоль стен',wallLayout);
+ }
  if(!owned&&!upper)extraAction('Отделка пола и стен',startSample);
  const list=document.createElement('div');list.className='extra goods';
  $('#ok').before(list);
- const entries=owned?[...furniture,...starters]:(upper?[6,7,0,1,2]:renovated()?[0,1,2,3,6,7]:[0,1,2,3]).map(id=>({id}));
+ const entries=owned?[...furniture,...starters]:(upper?[6,7,0,1,2]:renovated()?[0,1,2,3,6,7,8,9]:[0,1,2,3]).map(id=>({id}));
  entries.forEach((p,i)=>{
   const item=catalog[p.id]||{name:"Стол "+(p.id-3)+" с табуретом"},button=document.createElement('button');
   const pic=document.createElement('canvas');
@@ -49,8 +63,11 @@ function shop(owned=false){
   const note=document.createElement('small');
   note.textContent=owned?(p.u===null?'На хранении':p.room?'Наверху':'В зале · № '+(i+1)):item.cost+' сер.';
   title.append(note);button.append(pic,title);list.append(button);
-  if(isTable(p.id)&&((owned&&p.u!==null&&(tables[tableNo(p)]||sitting&&chair===tableNo(p)))||(!owned&&p.id===3&&furniture.some(f=>f.id===3)))){
+  if(isTable(p.id)&&((owned&&p.u!==null&&(tables[tableNo(p)]||sitting&&chair===tableNo(p)))||(!owned&&smallTable(p.id)&&furniture.some(f=>f.id===p.id)))){
    button.disabled=true;note.textContent=owned?'Место занято':'Уже куплен';
+  }
+  if(smallTable(p.id)&&tableNo(p)>tables.length){
+   button.disabled=true;note.textContent='Сначала поставь стол '+tableNo(p);
   }
   if(owned&&p.u!==null&&!sameRoom(p)){
    button.disabled=true;note.textContent=p.room?'В комнате наверху':'В первом зале';
@@ -73,7 +90,7 @@ function previewPiece(id,index){
  }
  path=[];dest=null;
  const p=[...starters,...furniture][index];
- const [u,v]=upper?[208,336]:id===3?[416,560]:[416,464];
+ const [u,v]=upper?[208,336]:smallTable(id)?[400,id===8?464:id===9?656:560]:[416,464];
  plan={id,index,room:upper===2,u:p?.u??u,v:p?.v??v,r:p?.r||0};
  if(!p||p.u===null){
   align(plan.u,plan.v-sizeOf(plan)[1]/2);
@@ -85,7 +102,7 @@ function previewPiece(id,index){
  }else align(plan.u,plan.v-sizeOf(plan)[1]/2);
  $('main').classList.add('placing');
  $('#tools').hidden=false;
- $('#storePiece').hidden=index<2||p.u===null;
+ $('#storePiece').hidden=index<2||p.u===null||smallTable(id)&&tableNo(p)!==tables.length-1;
  $('#guide').disabled=$('#bio').disabled=$('#clock').disabled=true;
  goal();
 }
@@ -113,9 +130,11 @@ function endPlan(){
 $('#cancelPiece').onclick=endPlan;
 $('#storePiece').onclick=()=>{
  if(!plan||plan.index<2)return;
- if(plan.id===3){
-  if(tables[2]||sitting&&chair===2)return;
-  tables.pop();if(chair===2)chair=0;
+ if(smallTable(plan.id)){
+  const n=tableNo(plan);
+  if(n!==tables.length-1||tables[n]||sitting&&chair===n)return;
+  for(const p of interior.pieces)if(p.a===n&&mounted(ornaments[p.id][2]))p.a=null;
+  tables.pop();if(chair===n)chair=0;
  }
  furniture[plan.index-2]={id:plan.id,u:null,v:null,r:plan.r};endPlan();
 };
@@ -127,7 +146,7 @@ $('#placePiece').onclick=()=>{
  if(index<0){cash-=catalog[id].cost;furniture.push({id,u,v,r,room})}
  else if(index<2)starters[index]={id,u,v,r};
  else furniture[index-2]={id,u,v,r,room};
- if(id===3&&tables.length===2)tables.push(null);
+ if(smallTable(id)&&tables.length===tableNo(plan))tables.push(null);
  endPlan();
 };
 function align(a,b){
@@ -175,7 +194,7 @@ function fixtureSize({id,r}){
 }
 function drawFixture(layers,p){
  const {id,u,v,r}=p;
- if(id>=6){layers.push([v,()=>{
+ if(id===6||id===7){layers.push([v,()=>{
   ctx.save();ctx.shadowColor='#160904ab';ctx.shadowBlur=8;ctx.shadowOffsetY=4;
   drawStorage(p);ctx.restore();
  }]);return}

@@ -3,31 +3,33 @@
 const covers=g=>g?.party||1;
 const emptyBar=()=>({day:0,start:0,item:0,guests:0,paid:0,income:0,cost:0});
 let bar=emptyBar();
-const atBar=(now=Date.now())=>bar.day===shift.day&&bar.day>0&&now<bar.start+32000;
+const barSeats=()=>tier()>=4?4:3;
+const barX=j=>barSeats()===4?83+j*46:98+j*54;
+const atBar=(now=Date.now())=>bar.day===shift.day&&bar.day>0&&now<bar.start+30500+(barSeats()-1)*600;
 function validParties(d){
- const b=d.bar??emptyBar();
+ const b=d.bar??emptyBar(), seats=d.interior?.preview>=4?4:3;
  if(![b.day,b.start,b.item,b.paid,b.cost,b.income,b.guests].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
  if(b.day===0){
   if(b.start||b.item||b.paid||b.cost||b.income||b.guests)return false;
- }else if(b.guests<b.paid||b.guests>3*b.day||(b.guests-b.paid)%3||
-    b.income<b.guests*3||b.income>b.guests*4||b.cost<6||
-    b.item>=36||b.item%9!==3||b.paid>3||b.day>d.shift.day||b.start>Date.now()+60000||
-    b.income>12*b.day||b.cost>9*b.day||d.build?.left!==0||
-    b.paid<3&&(b.day!==d.shift.day||d.shift.mode==='closed'))return false;
+ }else if(b.guests<b.paid||b.guests>seats*b.day||(b.guests-b.paid)%seats||
+    b.income<b.guests*3||b.income>b.guests*4||b.cost<2*seats||
+    b.item>=36||b.item%9!==3||b.paid>seats||b.day>d.shift.day||b.start>Date.now()+60000||
+    b.income>4*seats*b.day||b.cost>3*seats*b.day||d.build?.left!==0||
+    b.paid<seats&&(b.day!==d.shift.day||d.shift.mode==='closed'))return false;
  return d.tables.every((g,i)=>!g||g.party===undefined||
-  (d.build?.left===0&&!g.invited&&g.party===(i===2?2:4)&&
-   (i===2?d.furniture.find(p=>p.id===3):d.starters[i]).r===0));
+  (d.build?.left===0&&!g.invited&&g.party===(i>=2?2:4)&&
+   (i>=2?d.furniture.find(p=>tableNo(p)===i&&smallTable(p.id)):d.starters[i]).r===0));
 }
 function updateBar(now){
- if(!bar.day||bar.paid===3)return;
- while(bar.paid<3&&now>=bar.start+4000+bar.paid*1400){
+ if(!bar.day||bar.paid===barSeats())return;
+ while(bar.paid<barSeats()&&now>=bar.start+4000+bar.paid*1400){
   const n=menu(bar.item).drink.price;
   cash+=n;bar.income+=n;bar.paid++;bar.guests++;goal();saveGame();
  }
 }
 function counterPanel(){
  const now=Date.now();
- const item=offer(3),drink=menu(item).drink;
+ const seats=barSeats(),item=offer(3),drink=menu(item).drink;
  const choices=[];
  const blocked=shift.mode!=='open'||sitting||doorwayBusy(now);
  const openSpace=(rect,skip=-1)=>!furniture.some(p=>p.id!==skip&&!p.room&&p.u!==null&&overlap(box(p),rect));
@@ -35,25 +37,25 @@ function counterPanel(){
   if(g)return;
   const {tx,ty,r,short}=layout.points[i];
   const area=[tx-(short?67:116),tx+(short?49:116),ty-(short?32:75),ty+30];
-  if(r||area[0]<20||area[1]>492||area[2]<365||!openSpace(area,short?3:-1)||
+  if(r||area[0]<20||area[1]>492||area[2]<365||!openSpace(area,short?[3,8,9][i-2]:-1)||
    [...starters,...furniture].some(p=>isTable(p.id)&&p.u!==null&&tableNo(p)!==i&&overlap(area,box(p))))return;
-  const size=short?2:4,id=offer([0,4,8][i]),price=menu(id),cost=price.cost*size;
+  const size=short?2:4,id=offer([0,4,8,0,4][i]),price=menu(id),cost=price.cost*size;
   choices.push(['Стол '+(i+1)+' · '+size+' чел. · '+price.food.name+' + '+price.drink.name+'\nЗакупка '+cost+' → счёт '+price.total*size+' сер.',()=>{
    if(cash<cost||tables[i]||shift.mode!=='open')return;
-   cash-=cost;admit(i,i,id,Date.now());tables[i].party=size;goal();saveGame();
+   cash-=cost;admit(i,i%3,id,Date.now());tables[i].party=size;goal();saveGame();
   },cash<cost]);
  });
  const barFree=bar.day!==shift.day&&openSpace([69,240,329,369])&&!starters.some(p=>overlap(box(p),[69,240,329,369]));
- if(barFree)choices.push(['Стойка · 3 сидра\nЗакупка '+3*drink.cost+' → счёт '+3*drink.price+' сер.',()=>{
-  if(bar.day===shift.day||cash<3*drink.cost||shift.mode!=='open')return;
-  cash-=3*drink.cost;
+ if(barFree)choices.push(['Стойка · '+seats+' сидра\nЗакупка '+seats*drink.cost+' → счёт '+seats*drink.price+' сер.',()=>{
+  if(bar.day===shift.day||cash<seats*drink.cost||shift.mode!=='open')return;
+  cash-=seats*drink.cost;
   if(x<=236&&y<=369)[x,y]=layout.approach(244,396).at(-1);
-  bar={...bar,day:shift.day,start:Date.now(),paid:0,item,cost:bar.cost+3*drink.cost};
+  bar={...bar,day:shift.day,start:Date.now(),paid:0,item,cost:bar.cost+seats*drink.cost};
   goal();saveGame();
- },cash<3*drink.cost]);
+ },cash<seats*drink.cost]);
  popup('Бром · '+cash+' сер.','Компании',blocked?'Дождись свободного входа и открытой смены.':
   'На стол — один заказ. Закупка отдельно от ларя. За стойкой я сам налью и рассчитаю гостей раз за смену.'+
-  (bar.day===shift.day?' Подано кружек '+bar.paid+' из 3.':'')+
+  (bar.day===shift.day?' Подано кружек '+bar.paid+' из '+seats+'.':'')+
   (!choices.length?' Нужен свободный стол в исходном повороте с местом вокруг.':''),
   'В зал',null,1);
  illustration(4);
@@ -66,7 +68,7 @@ function partySeats(i){
 function addParty(layers,g,i,now){
  const seats=partySeats(i);
  seats.forEach(([a,b,r],j)=>{
-  const kind=[[3,5,4],[4,0,3],[5]][i][j];
+  const kind=[[3,5,4],[4,0,3],[5],[4],[3]][i][j];
   const back=leaving(g,now);
   const elapsed=back?now-g.departure+travel:now-g.arrivedAt+travel;
   const t=(elapsed-(back?2-j:j)*360)/(travel-800);
@@ -88,10 +90,10 @@ function addParty(layers,g,i,now){
 }
 function barGuests(layers,now){
  if(!atBar(now))return;
- for(let j=0;j<3;j++){
-  const a=98+j*54,b=343,age=now-bar.start-j*600;
+ for(let j=0;j<barSeats();j++){
+  const a=barX(j),b=343,age=now-bar.start-j*600;
   if(age<0||age>=30500)continue;
-  const kind=[0,2,1][j];
+  const kind=[0,2,1,4][j];
   const reverse=age>=27500, t=reverse?(30500-age)/3000:age/3000;
   if(t<1){
    const pos=walkPosition((reverse?1-t:t)*travel,reverse,0,layout.approach(a,363));

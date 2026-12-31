@@ -13,10 +13,21 @@ const travel=3200,settle=220,pour=1750;
 function entering(g,now=Date.now()){return !!g&&!paid(g)&&now<g.arrivedAt}
 function leaving(g,now=Date.now()){return paid(g)&&now>=g.departure-travel-settle}
 function drawBartender(now){
- const serving=atBar(now)&&now-bar.start<7800;
- const offering=serving||tables.some(g=>g&&!paid(g)&&now>=g.arrivedAt&&now<g.arrivedAt+pour);
- // Same anchor on the belt in both poses. Counter covers the lower body.
- ctx.drawImage(bartender,offering?812:76,120,670,836,serving?Math.round(68+54*Math.min(2,Math.max(0,(now-bar.start-3500)/1400))):122,209,58,72);
+ const elapsed=now-bar.start;
+ const time=now%22600;
+ const pouring=atBar(now)&&elapsed<3500+1400*barSeats();
+ const arrival=tables.some(g=>g&&!paid(g)&&now>=g.arrivedAt&&now<g.arrivedAt+pour);
+ let a=pouring?barX(Math.min(barSeats()-1,Math.max(0,(elapsed-3400)/1400))):151;
+ let pose=pouring?(elapsed<1300?2:elapsed<3300?3:-1):arrival?-1:
+  time<4200?0:time<7000?1:time<9700?2:time<12500?3:time<17800?4:tables.some(Boolean)?5:0;
+ if(pose===-1){ctx.drawImage(bartender,812,120,670,836,a-29,205,58,72);return}
+ const phase=now/380;
+ if(pose===1)a+=11*Math.sin(phase);
+ const w=pose===3||pose===5?61:56;
+ const h=pose===4?54:62;
+ const b=pose===2?254:264;
+ ctx.drawImage(workAtlas,pose%3*512,Math.floor(pose/3)*512,512,512,
+  Math.round(a-w/2),Math.round(b-h+Math.sin(phase)*(pose===0?2:1)),w,h);
 }
 function walkPosition(elapsed,reverse,i,aisle=aisles[i]){
  const path=reverse?[...aisle].reverse():aisle;

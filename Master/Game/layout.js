@@ -1,16 +1,17 @@
 // Floor rectangles use a bottom centre in game pixels. Their depth is independent of sprite height.
 const angles=loadImage('../Art/Hall/Angles.png'),seating=loadImage('../Art/Hall/Seating.png');
-const originalTables=()=>[{id:4,u:192,v:528,r:0},{id:5,u:192,v:684,r:0}];
+const originalTables=()=>[{id:4,u:144,v:528,r:0},{id:5,u:144,v:684,r:0}];
 let starters=originalTables(),snapGrid=true,layout;
 const fixedFloor=[[54,248,260,329],[110,187,209,276],[240,382,190,249],[362,485,321,371]];
 const reserved=[...fixedFloor,[318,410,660,730],[388,464,205,234]];
 const overlap=([l,r,t,b],[L,R,T,B])=>l<R&&L<r&&t<B&&T<b;
-const tableNo=p=>p.id===3?2:p.id-4;
+const smallTable=id=>[3,8,9].includes(id);
+const tableNo=p=>p.id>=8?p.id-5:smallTable(p.id)?2:p.id-4;
 function sizeOf(p){
  if(p.id===7)return [32,32];
  if(p.id===6)return p.r%2?[32,96]:[96,32];
  if(p.id===1)return [64,64];
- const dims=p.id<3?[64,32]:[p.id===3?128:192,64];
+ const dims=p.id<3?[64,32]:[smallTable(p.id)?128:192,64];
  return p.r%2?dims.reverse():dims;
 }
 function box(p){
@@ -33,9 +34,9 @@ function fitsFloor(p){
 function tablePose(p){
  const [w,h]=sizeOf(p),cx=p.u,cy=p.v-h/2,r=p.r||0;
  const [ax,ay]=[[1,0],[0,1],[-1,0],[0,-1]][r];
- const arm=p.id===3?40:72;
+ const arm=smallTable(p.id)?40:72;
  const sx=cx-arm*ax,sy=cy-arm*ay,tx=cx+22*ax,ty=cy+22*ay;
- return {sx,sy,tx,ty,r,w,h,short:p.id===3};
+ return {sx,sy,tx,ty,r,w,h,short:smallTable(p.id)};
 }
 // One flood from the door proves that every interaction remains reachable.
 // The same predecessor map supplies the guests' paths in both directions.
@@ -81,12 +82,12 @@ function solve(items,hero=null){
   }
   return best;
  }
- for(const p of active.filter(q=>q.id>=6)){
+ for(const p of active.filter(q=>q.id===6||q.id===7)){
   const [l,r,t,b]=box(p);
   const candidates=[[p.u,b+8],[l-16,(t+b)/2],[p.u,t-8],[r+16,(t+b)/2]];
   if(!candidates.some(([a,y],j)=>(j===p.r||p.id===7)&&prev[key(a,y)]))return {error:'Оставь подход к припасам'};
  }
- for(const p of active.filter(q=>q.id>=3&&q.id<=5)){
+ for(const p of active.filter(q=>isTable(q.id))){
   const pose=tablePose(p),{sx,sy,tx,ty}=pose;
   const seat=near(sx,sy+22,52),service=near(tx,ty+28,76);
   if(!seat||!service)return {error:'Оставь проход к столу'};

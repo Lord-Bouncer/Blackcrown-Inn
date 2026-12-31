@@ -215,3 +215,9 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
 #stats>div.recipeLine{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:5px}
 #stats .recipeLine canvas{width:42px;height:42px}
 .recipeLine small{display:block;color:#ceba9b;font:12px system-ui;letter-spacing:0;text-transform:none}
+#styling[hidden],.arranging footer:not(#styling){display:none}
+#dialog .looks button:nth-child(5){grid-column:auto}
+#dialog .ornaments{max-height:42dvh;overflow-y:auto}
+#dialog .ornaments button{min-width:0}
+#dialog .kitchenTabs{flex-wrap:wrap}
+#dialog .kitchenTabs button{flex-basis:28%}

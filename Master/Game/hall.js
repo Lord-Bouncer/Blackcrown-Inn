@@ -4,7 +4,7 @@ const roomImages = ['../Art/Hall/H01.png','../Art/Hall/A01.png','../Art/Hall/A02
  '../Art/Hall/A07.png','../Art/Hall/hero-seat.png','../Art/Hall/Fireplace.png'].map(loadImage);
 let inside=false, sitting=false, seatTime=0;
 
-const stools=[0,7,9],desks=[5,8,10];
+const stools=[0,7,9,12,14],desks=[5,8,10,13,15];
 const hallSpots=[
  // title, tap centre, approach, tap radii
  ['Табурет',119,504,120,536,26,34],
@@ -95,8 +95,8 @@ function hallTarget(a,b,hit){
  for(const [i,{sx,sy}] of layout.points.entries()){
   if(tables[i]&&Math.abs(a-sx)<=39&&b>=sy-112&&b<=sy+26)return stools[i];
  }
- for(const i of [...stools,...desks])if((i<9||tables.length===3)&&hit(hallSpots[i]))return i;
- return hallSpots.findIndex((spot,i)=>(i<9||tables.length===3)&&hit(spot));
+ for(let i=0;i<tables.length;i++)for(const id of [stools[i],desks[i]])if(hit(hallSpots[id]))return id;
+ return hallSpots.findIndex((spot,i)=>i<7&&hit(spot));
 }
 function glow(a,b,r,alpha){
  const g=ctx.createRadialGradient(a,b,0,a,b,r);
@@ -121,23 +121,20 @@ function prop(id,left,top,width){
 }
 function drawHall(now){
  ctx.drawImage(roomBackground(),0,0,512,768);
- drawRepairs(now);drawBoard();
- prop(5,74,128,106);
- prop(6,174,90,32);
- glow(193,114,89,.35);
- if(served)drawKitchenDoor();
+ drawRepairs(now);drawBackBar(now);drawBoard();
+ if(served){drawKitchenDoor();potSign()}
  prop(kitchenOpen?9:3,253,118,120);
- kitchenLife(now);
+ mantel(now);kitchenLife(now);
  glow(312,218,101,.27+.025*Math.sin(now/113));
  drawPath();
  // Sort by the contact point on the floor, independently of sprite height.
  const time=Date.now();
  const layers=[
   [282,()=>drawBartender(time)],
-  [321,()=>prop(1,63,254,178)],
+  [321,()=>drawCounter(now)],
   [362,()=>prop(4,373,311,105)],
  ];
- addFurniture(layers);drawElf(layers,now);
+ addFurniture(layers);decorate(layers,now);drawElf(layers,now);
  tableService(layers,time,now);
  barGuests(layers,time);
  tables.forEach((g,i)=>{if(g?.party)addParty(layers,g,i,time)});
@@ -152,7 +149,7 @@ function drawHall(now){
  if(sample)return;
  if(plan)return placeMarkers();
  drawOrder();
- if(served)kitchenSign(53,370,'‹ Кухня');
+ if(arranging)return designCursor();
  if(hints){
   ctx.fillStyle='#ffda91';ctx.strokeStyle='#332215';ctx.lineWidth=2;
   for(const [,a,b] of marks()){

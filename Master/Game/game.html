@@ -47,7 +47,7 @@ header:has(#clock:not([hidden])) h1{font-size:16px;margin:0 0 2px}
 <section><canvas id="map" width="1024" height="1536"></canvas><div id="goal"></div><div id="load">Открываем ворота…</div></section>
 <div id="warning" hidden>Браузер не сохранил прогресс</div>
 <footer><button id="ledger" aria-label="Книга хозяина"></button><span id="status"></span>
-<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer><footer id="tools" hidden><button id="cancelPiece" aria-label="Отмена">×</button><button id="gridSwitch"></button><button id="rotatePiece" aria-label="Повернуть на 90 градусов">↻</button><button id="storePiece">Убрать</button><button id="placePiece"></button></footer><footer id="swatches" hidden><button id="floor"></button><button id="wall"></button><button id="cancelStyle" aria-label="Отменить">×</button><button id="applyStyle" aria-label="Сохранить отделку">✓</button></footer></main>
+<button id="seat" hidden>Сесть</button><button id="leave" hidden>Во двор</button></footer><footer id="tools" hidden><button id="cancelPiece" aria-label="Отмена">×</button><button id="gridSwitch"></button><button id="rotatePiece" aria-label="Повернуть на 90 градусов">↻</button><button id="storePiece">Убрать</button><button id="placePiece"></button></footer><footer id="swatches" hidden><button id="floor"></button><button id="wall"></button><button id="cancelStyle" aria-label="Отменить">×</button><button id="applyStyle" aria-label="Сохранить отделку">✓</button></footer><footer id="styling" hidden><button id="discard">Отмена</button><button id="turn">Повернуть</button><button id="fix">Поставить</button></footer></main>
 <dialog id="dialog"><div id="banner"><canvas id="sceneArt" width="1024" height="244"></canvas><canvas id="portrait" width="384" height="417"></canvas><small id="category"></small><h2 id="heading"></h2></div><div id="stats" hidden></div><p id="speech"></p><div id="market" hidden></div><button id="ok"></button><button id="back">Назад во двор</button><div id="files" hidden><button id="backup">Скачать сохранение</button><button id="restore">Загрузить из файла</button></div><button hidden id="reset">Начать заново</button></dialog><input type="file" id="file" accept=".json,application/json" hidden>
 <script>
 const $=s=>document.querySelector(s), map=$('#map'),ctx=map.getContext('2d'),dlg=$('#dialog');
@@ -76,11 +76,13 @@ const bromHeight=72;
 <script src="serving.js"></script>
 <script src="legacy.js"></script>
 <script src="club.js"></script>
+<script src="interior.js"></script>
 <script src="parties.js"></script>
 <script src="cheats.js"></script>
 <script>
 
 function goal(){
+ if(task===5)syncGifts();
  displayClock();
  $('#ledger').textContent=cash+' сер.';
  $('#seat').hidden=$('#leave').hidden=!inside;
@@ -90,6 +92,7 @@ function goal(){
  $('#leave').textContent=upper===2?'На площадку':upper?'В зал':'Во двор';
  if(inKitchen)kitchenGoal();else if(upper)upperGoal();
  if(plan)showPlan();
+ if(arranging)designHint();
  if(sample)sampleLabels();
  $('#status').textContent=task<5?'Первый огонь · '+task+' / 5':level===2?'Таверна · III':'Таверна · II';
 }
@@ -147,7 +150,7 @@ const frontier=new Int32Array(128*192),parentCell=new Int32Array(frontier.length
 let navMask,navLayout,navRoom,navGuests;
 function navigationMask(){
  const room=inKitchen?4:inside?upper+1:0;
- const guests=room===1?tables.reduce((bits,g,i)=>g?.party?bits|(1<<i):bits,atBar()?8:0):0;
+ const guests=room===1?tables.reduce((bits,g,i)=>g?.party?bits|(1<<i):bits,atBar()?32:0):0;
  if(navLayout===layout&&navRoom===room&&navGuests===guests)return navMask;
  navGuests=guests;
  navMask=new Uint8Array(frontier.length);
@@ -199,6 +202,7 @@ function faceRoute(){
 }
 map.onclick=e=>{
  if(!ready)return;const r=map.getBoundingClientRect(),a=(e.clientX-r.left)*512/r.width,b=(e.clientY-r.top)*768/r.height;
+ if(arranging)return placeDecoration(a,b);
  if(sample)return;
  if(plan)return;
  const hit=([,u,v,,,w,h])=>Math.abs(a-u)<w&&Math.abs(b-v)<h;
@@ -207,7 +211,7 @@ map.onclick=e=>{
  if(inside&&entrance!==null)return;
  if(inside&&met()&&Math.abs(a-92)<29&&b>=178&&b<=279){path=[];dest=null;return companion()}
  if(inside&&served>=3&&Math.abs(a-122)<51&&Math.abs(b-99)<38)return notices();
- if(inside&&served&&(a<=53&&b>=270&&b<=421||a<=104&&b>=353&&b<=387))return kitchenDoor();
+ if(inside&&served&&a<=53&&b>=270&&b<=421)return kitchenDoor();
  if(inside&&tapOrder(a,b))return;
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
  let i=spots.findIndex((spot,id)=>(id!==0||task<5)&&(hit(spot)||(hints&&Math.hypot(a-spot[1],b-spot[2]+spot[6]+6)<24)));
@@ -256,5 +260,5 @@ function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
 installLayout();setLevel(0);restore();goal();
-Promise.all([kitchenArt,ingredientArt,wornHall,clubArt,elf,actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+Promise.all([trinkets,interiorAtlas,workAtlas,kitchenArt,ingredientArt,wornHall,clubArt,elf,actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

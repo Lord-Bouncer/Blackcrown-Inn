@@ -44,7 +44,7 @@ function tickets(){
  const obstacles=layout.points.map(({sx,sy})=>[sx-24,sx+24,sy-62,sy+19]);
  tables.forEach((g,i)=>{if(g?.party)for(const [a,b] of partySeats(i))obstacles.push([a-24,a+24,b-60,b+16])});
  if(atBar())obstacles.push([65,235,277,366]);
- if(served)obstacles.push([0,105,347,389]);
+ if(served)obstacles.push([0,54,270,420]);
  for(const {tx,ty,r,short} of layout.points){
   const half=short||r%2?30:62;
   obstacles.push([tx-half,tx+half,ty-(r%2&&!short?72:31),ty+12]);
@@ -53,12 +53,12 @@ function tickets(){
  tables.forEach((g,i)=>{
   if(!g||paid(g)||entering(g))return;
   const {sx,sy,tx,ty}=layout.points[i];
-  const candidates=[...(g.party?[[sx,sy-99],[tx,ty+56]]:[]),[sx,sy-90],[tx,ty-104],[sx+90,sy-66],[sx-90,sy-66],[sx+90,sy-32],[sx-90,sy-32],[tx,ty+56],[sx,sy+52]];
+  const candidates=[...(g.party?[[tx,ty-10]]:[]),[sx,sy-88],[tx,ty-86],...(g.party?[[sx,sy-99],[tx,ty+56]]:[]),[sx,sy-90],[tx,ty-104],[sx+90,sy-66],[sx-90,sy-66],[sx+90,sy-32],[sx-90,sy-32],[tx,ty+56],[sx,sy+52]];
   let best,score=Infinity;
   for(let [a,b] of candidates){
-   a=Math.max(68,Math.min(444,a));b=Math.max(84,Math.min(693,b));
-   const rect=[a-55,a+55,b-25,b+25];
-   const cost=obstacles.filter(o=>overlap(o,rect)).length+10*result.filter(t=>overlap(t.rect,rect)).length;
+   a=Math.max(38,Math.min(474,a));b=Math.max(84,Math.min(693,b));
+   const rect=[a-32,a+32,b-30,b+30];
+   const cost=(g.party&&a===tx&&b===ty-10?0:obstacles.filter(o=>overlap(o,rect)).length)+10*result.filter(t=>overlap(t.rect,rect)).length;
    if(cost<score){score=cost;best={a,b,rect,i,g}}
    if(!cost)break;
   }
@@ -67,7 +67,7 @@ function tickets(){
  return result;
 }
 function tapOrder(a,b){
- const ticket=tickets().find(t=>Math.abs(a-t.a)<=54&&Math.abs(b-t.b)<=27);
+ const ticket=tickets().find(t=>Math.abs(a-t.a)<=32&&Math.abs(b-t.b)<=31);
  if(!ticket)return false;
  const {g,i}=ticket;
  if(kitchenOpen&&waiting(g))kitchenDoor(g);
@@ -79,23 +79,18 @@ function drawOrder(){
  for(const {a,b,i,g} of tickets()){
   const ready=cooked(g);
   ctx.save();ctx.translate(a,b);
-  if(!sitting&&Math.abs(a-x)<72&&b>y-94&&b<y+20)ctx.globalAlpha=.54;
-  ctx.beginPath();ctx.roundRect(-51,-22,102,44,9);
-  ctx.fillStyle=ready?'#16382f':'#201911';ctx.fill();
-  ctx.strokeStyle=ready?'#92edbc':'#ca9855';ctx.lineWidth=2;ctx.stroke();
-  ctx.fillStyle=ready?'#aaf4c8':'#ffe2a5';ctx.textAlign='center';ctx.font='bold 22px Georgia';
-  ctx.fillText(String(i+1),-36,7);
-  ctx.fillStyle='#d3ab695e';ctx.fillRect(-24,-14,1,28);
-  dishAt(g.item%3,-2,0,41);dishAt(3+Math.floor(g.item/3)%3,33,0,31);
-  if(g.party){
-   ctx.fillStyle='#594229';ctx.strokeStyle='#e7b66a';
-   ctx.beginPath();ctx.roundRect(-51,-33,31,20,6);ctx.fill();ctx.stroke();
-   ctx.fillStyle='#fff0bb';ctx.font='bold 15px sans-serif';ctx.fillText('×'+g.party,-36,-18);
-  }
-  if(g.invited||ready){
-   ctx.fillStyle=ready?'#94e4b7':'#ffc761';ctx.strokeStyle='#302016';
-   ctx.beginPath();ctx.arc(45,-18,9,0,7);ctx.fill();ctx.stroke();
-   ctx.fillStyle='#27190f';ctx.font='bold 14px sans-serif';ctx.fillText(ready?'✓':'✦',45,-13);
+  if(!sitting&&Math.abs(a-x)<40&&b>y-94&&b<y+20)ctx.globalAlpha=.54;
+  ctx.shadowColor='#130e08';ctx.shadowBlur=6;ctx.shadowOffsetY=3;
+  ctx.beginPath();ctx.arc(0,0,20,0,Math.PI*2);
+  ctx.fillStyle=ready?'#214432':'#211612';ctx.fill();
+  ctx.shadowBlur=ctx.shadowOffsetY=0;
+  ctx.lineWidth=2;ctx.strokeStyle=ready?'#97e6a1':'#c59654';ctx.stroke();
+  dishAt(g.item%3,0,0,42);
+  if(g.party||ready){
+   ctx.beginPath();ctx.arc(16,12,10,0,7);ctx.fillStyle=ready?'#9ae6b1':'#f0ca85';ctx.fill();
+   ctx.strokeStyle='#281a12';ctx.stroke();
+   ctx.fillStyle='#24160e';ctx.textAlign='center';ctx.font='bold 14px system-ui';
+   ctx.fillText(ready?'✓':'×'+g.party,16,17);
   }
   ctx.restore();
  }

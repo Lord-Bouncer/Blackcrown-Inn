@@ -58,7 +58,7 @@ function nextDay(){
  updateService();goal();saveGame();
 }
 function tickClock(seconds){
- if(task!==5||sample||plan||dlg.open||document.hidden||shift.mode!=='open')return;
+ if(task!==5||sample||plan||arranging||dlg.open||document.hidden||shift.mode!=='open')return;
  const start=shift.minute,prev=Math.floor(start);
  shift.minute=Math.min(closes,shift.minute+seconds*2);
  advanceWorks(shift.minute-start);
