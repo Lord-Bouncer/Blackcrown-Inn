@@ -81,11 +81,12 @@ function hallAction(i,orderGuest){
 $('#seat').onclick=()=>inKitchen?kitchenGo(tables.some(waiting)?1:tables.some(cooked)?3:4):upper?roomPanel():sitting?sit(false):goHall(stools[targetTable()]);
 $('#leave').onclick=()=>inKitchen?kitchenGo(0):upper?upperTap(256,548):goHall(1);
 function marks(){
- const points=[[6,420,102],[2,150,196],[3,312,157],[4,426,300],[1,364,741]];
+ const points=[[6,420,102],[2,210,284],[3,312,157],[4,426,300],[1,364,741]];
  if(!sitting)layout.points.forEach(({sx,sy},i)=>{if(!tables[i])points.push([stools[i],sx,sy-31])});
  return points;
 }
 function hallTarget(a,b,hit){
+ if(a>=40&&a<=231&&b>=248&&b<313)return 2;
  if(atBar()&&a>69&&a<236&&b>277&&b<367)return 2;
  for(const [i,g] of tables.entries())if(g?.party&&partySeats(i).some(([u,v])=>Math.abs(a-u)<24&&b>v-58&&b<v+20))return desks[i];
  if(hints){
@@ -121,7 +122,7 @@ function prop(id,left,top,width){
 }
 function drawHall(now){
  ctx.drawImage(roomBackground(),0,0,512,768);
- drawRepairs(now);drawBackBar(now);drawBoard();
+ drawRepairs(now);floorTextiles();drawBackBar(now);drawBoard();
  if(served){drawKitchenDoor();potSign()}
  prop(kitchenOpen?9:3,253,118,120);
  mantel(now);kitchenLife(now);
@@ -152,7 +153,8 @@ function drawHall(now){
  if(arranging)return designCursor();
  if(hints){
   ctx.fillStyle='#ffda91';ctx.strokeStyle='#332215';ctx.lineWidth=2;
-  for(const [,a,b] of marks()){
+  for(const [id,a,b] of marks()){
+   if(id===2&&atBar())continue;
    const hot=(!tables.some(cooked)&&tables.some(waiting)&&a===312&&!kitchenOpen)||(!tables.some(Boolean)&&a===426);
    ctx.fillStyle=hot?'#ffcc52':'#fff0c8';
    ctx.beginPath();ctx.moveTo(a,b-6);ctx.lineTo(a+5,b);ctx.lineTo(a,b+6);ctx.lineTo(a-5,b);ctx.closePath();ctx.fill();ctx.stroke();

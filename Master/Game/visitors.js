@@ -12,24 +12,45 @@ const aisles=[
 const travel=3200,settle=220,pour=1750;
 function entering(g,now=Date.now()){return !!g&&!paid(g)&&now<g.arrivedAt}
 function leaving(g,now=Date.now()){return paid(g)&&now>=g.departure-travel-settle}
-function drawBartender(now){
- const elapsed=now-bar.start;
- const time=now%22600;
+// A single ground anchor drives the boots, apron and action pose.
+// Work-sheet cells stop at the belt. The lower body uses Brom's standing sheet.
+function bromPose(now){
+ const elapsed=now-bar.start,time=now%22600;
  const pouring=atBar(now)&&elapsed<3500+1400*barSeats();
  const arrival=tables.some(g=>g&&!paid(g)&&now>=g.arrivedAt&&now<g.arrivedAt+pour);
- let a=pouring?barX(Math.min(barSeats()-1,Math.max(0,(elapsed-3400)/1400))):151;
- // His pouring hand extends to the right of his body, just inside the counter return.
- if(pouring)a=Math.max(met()?131:84,Math.min(190,a-17));
- let pose=pouring?(elapsed<1300?2:elapsed<3300?3:-1):arrival?-1:
+ const pose=pouring?(elapsed<1300?2:elapsed<3300?3:-1):arrival?-1:
   time<4200?0:time<7000?1:time<9700?2:time<12500?3:time<17800?4:tables.some(Boolean)?5:0;
- if(pose===-1){ctx.drawImage(bartender,812,120,670,836,a-29,205,58,72);return}
- const phase=now/380;
- if(pose===1)a+=11*Math.sin(phase);
- const w=pose===3||pose===5?61:56;
- const h=pose===4?54:62;
- const b=pose===2?254:pose===4?269:273;
+ const t=pouring?elapsed:time-7000;
+ const reach=pose===2?Math.max(0,Math.min(1,t/540,((pouring?1300:2700)-t)/540)):0;
+ const walking=reach>0&&reach<1;
+ const step=walking?Math.sin(reach*2*Math.PI):0;
+ let a=142-Math.round(16*reach);
+ if(pose===1)a+=Math.round(7*Math.sin(now/380));
+ if(pouring&&pose===-1){
+  const at=Math.max(met()?132:95,Math.min(193,barX(Math.min(barSeats()-1,Math.max(0,(elapsed-3400)/1400)))-16));
+  a=Math.round(142+(at-142)*Math.min(1,(elapsed-3300)/320,(3500+1400*barSeats()-elapsed)/400));
+ }
+ return {pose,a,feet:Math.round(265-28*reach),step};
+}
+function drawBartender(now){
+ const {pose,a,feet,step}=bromPose(now);
+ contact(a,feet,27,6,.86);
+ if(pose===-1){
+  ctx.drawImage(bartender,812,120,670,836,a-30,feet-77,62,78);return;
+ }
+ const back=pose===2;
+ // Both halves include the hem of the coat and a full boot. Turn the toes inward
+ // when facing the shelves. Draw the far leg first as the feet exchange weight.
+ for(const side of (step<0?[1,-1]:[-1,1])){
+  ctx.save();ctx.translate(a,feet+Math.round(side*step*3));
+  if(back)ctx.scale(-1,1);
+  ctx.drawImage(bartender,side<0?212:403,699,191,259,side<0?-20:0,-26,20,27);
+  ctx.restore();
+ }
+ const w=back?59:pose===3||pose===5?61:56,h=pose===4?54:58;
+ const belt=feet-17+Math.round(pose===0?Math.sin(now/380):Math.abs(step));
  ctx.drawImage(workAtlas,pose%3*512,Math.floor(pose/3)*512,512,512,
-  Math.round(a-w/2),Math.round(b-h+Math.sin(phase)*(pose===0?2:1)),w,h);
+  Math.round(a-w/2)+(back?5:0),belt-h,w,h);
 }
 function walkPosition(elapsed,reverse,i,aisle=aisles[i]){
  const path=reverse?[...aisle].reverse():aisle;

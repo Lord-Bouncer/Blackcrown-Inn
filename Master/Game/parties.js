@@ -101,7 +101,7 @@ function barGuests(layers,now){
   }else{
    layers.push([b+21,()=>prop(7,a-19,b-15,38)]);
    seatLayer(layers,0,kind,0,false,{sx:a,sy:b,r:3});
-   if(bar.paid>j)layers.push([322,()=>dishAt(4,a,267,24)]);
+   if(bar.paid>j)layers.push([322,()=>counterDrink(a)]);
   }
  }
 }
