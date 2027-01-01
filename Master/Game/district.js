@@ -110,7 +110,7 @@ function refreshNotices(){
 // Sign, animated fire, gently drifting steam and meal service.
 function drawBoard(){
  if(served<3)return;
- ctx.save();ctx.translate(96,69);ctx.scale(.68,.57);
+ ctx.save();ctx.translate(97,45);ctx.scale(.65,.55);
  ctx.fillStyle='#28160d';ctx.fillRect(-6,-5,80,54);
  ctx.drawImage(roomImages[0],210,834,230,92,-3,-2,74,47);
  for(let i=0;i<3;i++){
@@ -132,7 +132,7 @@ function warmAir(a,b,now,scale){
  ctx.restore();
 }
 function kitchenLife(now){
- if(!kitchenOpen)warmAir(312,184,now,1);
+ if(!kitchenOpen)warmAir(312,192,now,1);
  ctx.save();ctx.globalCompositeOperation='screen';
  for(let i=0;i<7;i++){
   const t=(now/840+i/7)%1;

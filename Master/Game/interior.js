@@ -1,7 +1,7 @@
 // The visual tier can be previewed independently of the campaign, only in a test slot.
 const interiorAtlas=loadImage('../Art/Hall/Interiors.png'),workAtlas=loadImage('../Art/Hall/Brom-work.png');
 const trinkets=loadImage('../Art/Hall/Trinkets.png');
-const newInterior=()=>({placement:3,preview:0,spent:0,sold:0,gifts:[],pieces:[]});
+const newInterior=()=>({placement:4,preview:0,spent:0,sold:0,gifts:[],pieces:[]});
 let interior=newInterior(),arranging=null;
 const tier=()=>testing&&interior.preview||level+1;
 const cuts=[
@@ -43,85 +43,75 @@ function contact(x,y,rx,ry,opacity=.65){
  g.addColorStop(0,'rgba(20,9,4,'+opacity+')');g.addColorStop(1,'rgba(20,9,4,0)');
  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
 }
+const woodwork=roomImages[3];
+// Bounds are shared with the geometry test. The jamb ends at x=46; all bar wood stays to its right.
+const barLeft=55,counterSurface=258;
 function drawBackBar(now){
- const t=tier(),id=t<3?4:t<=4?5:t<=6?6:7;
- const w=[0,97,113,119,124,126,126,130,130][t],h=[0,39,42,76,80,87,90,94,96][t];
- const base=t===1?192:t===2?190:199;
- const ys=[[.20],[.50,.77],[.415,.592,.78],[.405,.575,.737]][id-4];
+ const t=tier(),cabinet=t>=3,rich=t>=6;
  const count=store.cups.length+stock.length+tables.filter(Boolean).reduce((a,g)=>a+covers(g),0)+(atBar()?barSeats():0);
  const fine=shift.vendor||store.cups.some(i=>menu(i).vendor);
- const cols=id===4?6:7,limit=Math.min(cols*ys.length,count===0?0:Math.ceil(cols*ys.length*Math.min(1,.17+count/12)));
- const cx=119;
- ctx.save();ctx.shadowColor='#120804dc';ctx.shadowBlur=8;ctx.shadowOffsetY=6;
- if(t>=3){
-  contact(cx,216,89,13,.9);
-  ctx.drawImage(detailsArt,480,733,755,456,55,178,129,39);
- }
- art(ctx,id,cx,base-h/2,w,h);
+ const cols=cabinet?7:6;
+ const limit=Math.min(cols*(cabinet?2:1),count?Math.ceil(cols*(cabinet?2:1)*Math.min(1,.17+count/12)):0);
+ ctx.save();ctx.shadowColor='#120804dc';ctx.shadowBlur=8;ctx.shadowOffsetY=5;
+ if(cabinet){
+  contact(120,217,76,11,.85);
+  // Taps, cradles and plinth belong to the same cabinet, even when Vespera is present.
+  ctx.drawImage(woodwork,rich?713:95,0,rich?455:438,620,56,78,128,142);
+ }else art(ctx,4,119,171,t===1?97:113,40);
  ctx.restore();
  for(let j=0;j<limit;j++){
-  const row=ys.length-1-Math.floor(j/cols);
-  const x=cx+(j%cols-(cols-1)/2)*12,y=Math.round(base-h+h*ys[row]);
-  contact(x,y,8,2);bottle(ctx,x,y,j+2,fine,id>=6?14:17);
+  const row=Math.floor(j/cols),a=119+(j%cols-(cols-1)/2)*12;
+  const b=cabinet?(row?(rich?119:117):136):159;
+  contact(a,b,7,2);bottle(ctx,a,b,j+2,fine,cabinet?15:18);
  }
- if(t>=3&&!met()){
-  contact(82,222,31,6,.86);art(ctx,21,82,206,43,41);
+ if(t>=7)glow(119,130,76,.13);
+ if(t===8)for(const a of [61,177]){
+  art(ctx,11,a,125,17,28);glow(a,129,28,.26);
  }
- if(t>=7)glow(119,158,76,.14);
- if(t===8){
-  for(const a of [61,177]){
-   art(ctx,11,a,155,17,29);glow(a,159,31,.27);
-  }
- }
- // The return follows the left wall. Its foot is behind the front panel.
- ctx.save();ctx.shadowColor='#100804ce';ctx.shadowBlur=8;ctx.shadowOffsetX=4;
- ctx.drawImage(detailsArt,155,640,198,590,32,196,t>=4?40:32,107);
+ // Short return ends behind the top. Keep the side door's arch and jamb unobstructed.
+ ctx.save();ctx.shadowColor='#100804ce';ctx.shadowBlur=6;ctx.shadowOffsetX=3;
+ ctx.drawImage(detailsArt,155,640,198,590,barLeft,198,t>=4?30:24,95);
  ctx.restore();
- contact(142,314,133,18,.89);
+ contact(151,314,119,16,.88);
 }
-const counterSurface=258;
 function counterDrink(a){
- contact(a, counterSurface,14,3,.85);
+ contact(a,counterSurface,14,3,.85);
  dishAt(4,a,counterSurface-9,21);
 }
 function drawCounter(now){
  const t=tier(),id=t===1?0:t<4?1:t<7?2:3;
- const right=t<4?231:246;
- ctx.save();ctx.shadowColor='#130905ba';ctx.shadowBlur=9;ctx.shadowOffsetY=6;
- art(ctx,id,(right+31)/2,282,right-31,76);
+ const right=t<4?236:248;
+ ctx.save();ctx.shadowColor='#130905ba';ctx.shadowBlur=8;ctx.shadowOffsetY=6;
+ art(ctx,id,(right+barLeft)/2,282,right-barLeft,76);
  ctx.restore();
- // One continuous working surface, with a reveal in front of the cup bases.
  ctx.save();
- ctx.beginPath();ctx.moveTo(37,244);ctx.lineTo(right-12,244);
- ctx.lineTo(right-3,265);ctx.lineTo(34,265);ctx.closePath();ctx.clip();
- ctx.drawImage(roomImages[2],100,18,615,85,32,244,right-32,22);
- const light=ctx.createLinearGradient(36,0,right,0);
+ ctx.beginPath();ctx.moveTo(barLeft+6,244);ctx.lineTo(right-14,244);
+ ctx.lineTo(right-1,265);ctx.lineTo(barLeft+1,265);ctx.closePath();ctx.clip();
+ ctx.drawImage(roomImages[2],100,18,615,85,barLeft,244,right-barLeft,22);
+ const light=ctx.createLinearGradient(barLeft,0,right,0);
  light.addColorStop(0,'#1c0c06ad');light.addColorStop(.42,'#381b0e47');light.addColorStop(1,t>4?'#df902624':'#50240a22');
- ctx.fillStyle=light;ctx.fillRect(32,244,right,22);
+ ctx.fillStyle=light;ctx.fillRect(barLeft,244,right-barLeft,22);
  ctx.restore();ctx.strokeStyle='#28160d';ctx.lineWidth=1;ctx.stroke();
- ctx.fillStyle='#be895377';ctx.fillRect(36,263,right-41,1);
- if(t>=5){candle(55,counterSurface,1,now)}
+ ctx.fillStyle='#be895377';ctx.fillRect(barLeft+3,263,right-barLeft-8,1);
+ if(t>=5&&!atBar())candle(78,counterSurface,1,now);
  if(t>=6&&!atBar()){
   for(const [a,i] of [[216,2],[201,1]]){contact(a,counterSurface,9,3);bottle(ctx,a,counterSurface,i,true)}
  }
 }
 function mantel(now){
  const t=tier();
- if(t<=2)return;
- art(ctx,4,312,145,t<6?100:119,19);
+ contact(312,239,77,13,.83);
+ ctx.save();ctx.shadowColor='#130d09be';ctx.shadowBlur=9;ctx.shadowOffsetX=-4;
+ // Match both hearth variants to the underside of the ceiling beam.
+ ctx.drawImage(woodwork,kitchenOpen?78:705,644,471,610,246,30,132,211);
+ ctx.restore();
  if(t>=4){
-  for(const a of [274,350]){
-   art(ctx,24,a,125,24,34);glow(a,114,34,.28);
+  for(const a of [269,355]){
+   art(ctx,24,a,110,23,31);glow(a,99,36,.24+.04*Math.sin(now/131+a));
   }
  }
  if(t>=5&&!interior.pieces.some(p=>p.a!==null&&ornaments[p.id][2]==='wall'&&overlap(wallRect(p),[286,338,62,136])))
-  art(ctx,t<7?16:9,312,96,46,57);
-}
-function potSign(){
- ctx.save();ctx.translate(23,290);
- ctx.drawImage(detailsArt,501,769,686,259,-16,-11,32,22);
- ctx.fillStyle='#e3bd78';ctx.fillRect(-8,-3,16,2);ctx.fillRect(-6,0,12,4);ctx.fillRect(-4,4,8,1);
- ctx.fillRect(-2,-6,4,2);ctx.restore();
+  art(ctx,t<7?16:9,312,81,39,50);
 }
 function styleMenu(){
  if(!testing)return;
@@ -169,8 +159,8 @@ const ornaments=[
  ['Обсидиановая корона',29,'table',34,30,0],['Карта переправ',17,'wall',52,46,0],
  ['Свеча',36,'table',16,26,2],['Настенный подсвечник',24,'wall',32,44,6],['Фамильный ворон',22,'table',27,31,0]
 ];
-const gifts=[[],[],[[0,195,78],[30,0]],[[2],[3,256,553],[4,312,88]],
- [[5,250,86],[31],[6]],[[7,119,34],[11],[3]],
+const gifts=[[],[],[[0,195,82],[30,0]],[[2],[3,256,553],[4,312,81]],
+ [[5,235,88],[31],[6]],[[7,207,28],[11],[3]],
  [[8],[9,451,680],[20,0]],[[10],[17,1],[19]],[[32],[15,51,682],[20,1]]];
 const slots=['wall','table','rug','ceiling','floor','cloth','bench'];
 const mounted=type=>['table','cloth','bench'].includes(type);
@@ -185,8 +175,8 @@ function validInterior(d){
 function syncGifts(){
  if(task!==5)return;
  // Revalidate legacy placements once, retaining ownership and sales history.
- if(interior.placement!==3){
-  interior.placement=3;
+ if(interior.placement!==4){
+  interior.placement=4;
   for(const p of interior.pieces){
    if(p.a===null)continue;
    if(p.id===0&&p.a===193&&[84,96].includes(p.b)){p.a=195;p.b=78}
@@ -197,6 +187,10 @@ function syncGifts(){
    if(p.hallRug)p.r=0;
    if(p.id===5&&p.a===233&&p.b===78){p.a=250;p.b=86}
    if(p.id===4&&p.a===314&&p.b===79){p.a=312;p.b=88}
+   if(p.id===0&&p.a===195&&p.b===78)p.b=82;
+   if(p.id===4&&p.a===312&&p.b===88)p.b=81;
+   if(p.id===5&&p.a===250&&p.b===86){p.a=235;p.b=88}
+   if(p.id===7&&p.a===119&&p.b===34){p.a=207;p.b=28}
    if(designError(p))p.a=null;
   }
  }
@@ -235,9 +229,9 @@ function designError(p){
  const rect=wallRect(p),[l,r,t,b]=rect;
  if(l<16||r>496||t<0||b>718)return 'За границей зала';
  const hanging=type==='wall'||type==='ceiling';
- if(type==='wall'&&(l<57||r>369||t<46||b>118||overlap(rect,[76,166,65,112])||
-  overlap(rect,[54,184,102,232])||overlap(rect,[255,286,119,150])||overlap(rect,[338,370,107,150])))return 'Выбери свободный участок стены';
- if(type==='ceiling'&&(l<54||r>370||b>95||t>30||overlap(rect,[76,166,65,112])))return 'Подвесь выше';
+ if(type==='wall'&&(l<57||r>369||t<46||b>120||overlap(rect,[76,166,39,76])||
+  overlap(rect,[54,182,76,232])||overlap(rect,[257,286,92,150])||overlap(rect,[338,370,92,150])))return 'Выбери свободный участок стены';
+ if(type==='ceiling'&&(l<54||r>370||b>95||t>30||overlap(rect,[76,166,39,76])))return 'Подвесь выше';
  if(type==='rug'&&(t<321||l<27||r>485||overlap(rect,[0,60,258,434])))return 'Выбери свободный пол';
  if(type==='floor'&&(t<365||overlap(rect,[242,367,372,717])||l<25||r>487||overlap(rect,[0,94,250,457])||[...reserved,...[...starters,...furniture].filter(q=>!q.room&&q.u!==null).map(box)].some(q=>overlap(q,rect))))return 'Нужно свободное место на полу';
  if(interior.pieces.some(q=>{
@@ -252,8 +246,8 @@ function ornament(c,id,x,y,w,h,r=0){
  if(type==='rug')c.rotate(r*Math.PI/2);
  else if(r%2)c.scale(-1,1);
  if(id===26)c.filter='hue-rotate(-48deg)';
- if(tile===12&&w<h){
-  c.save();c.rotate(Math.PI/2);art(c,12,0,0,h,w);c.restore();
+ if(tile===12){
+  const weave=textile(142,198);c.drawImage(weave,-w/2,-h/2,w,h);
  }else if(tile<32)art(c,tile,0,0,w,h);
  if(tile===32){
   c.beginPath();c.moveTo(-w*.45,-h*.5);c.lineTo(w*.45,-h*.5);c.lineTo(w*.5,h*.48);c.lineTo(-w*.5,h*.48);c.closePath();c.clip();
@@ -313,8 +307,12 @@ function drawPiece(p,layers){
    }
   }
   if(type==='wall')ctx.globalAlpha=.88;
-  if(type==='rug'){
-   const [rw,rh]=p.id===3?rugSize(p):[w,h];
+  if(p.id===3){
+   const [rw,rh]=rugSize(p);
+   ctx.translate(p.a,p.b);ctx.rotate(p.r*Math.PI/2);
+   drawWeave(ctx,0,0,rw,rh);
+  }else if(type==='rug'){
+   const [rw,rh]=[w,h];
    ctx.globalAlpha=.67;
    ornament(ctx,p.id,p.a,p.b,rw,rh,p.r);
    ctx.globalCompositeOperation='multiply';ctx.globalAlpha=.44;

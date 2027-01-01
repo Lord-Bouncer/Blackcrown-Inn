@@ -1,4 +1,5 @@
 // The upper floor has two separate walkable scenes. Only the chamber owns furniture.
+const upperRoom=loadImage('../Art/Hall/Upper.png');
 const detailsArt=loadImage('../Art/Hall/Details.png');
 const works=loadImage('../Art/Hall/Works.png');
 const quotePrice=24,workMinutes=360;
@@ -128,53 +129,29 @@ function drawStorage(p){
  else ctx.drawImage(detailsArt,155,640,198,590,-16,-100,32,100);
  ctx.restore();
 }
-function landingRug(){
- ctx.save();
- ctx.shadowColor='#08050499';ctx.shadowBlur=6;
- ctx.fillStyle='#522529';ctx.fillRect(207,274,98,222);
- ctx.shadowBlur=0;ctx.fillStyle='#ab7749';
- for(let i=0;i<31;i++)ctx.fillRect(210+3*i,496,1,3+i%3);
- ctx.strokeStyle='#a67446';ctx.lineWidth=2;ctx.strokeRect(211,278,90,214);
- ctx.strokeStyle='#c891555e';ctx.strokeRect(217,285,78,200);
- for(let i=0;i<13;i++){
-  for(const a of [214,298])ctx.fillRect(a-1,286+16*i,2,3);
-  ctx.fillStyle=i%2?'#e7b08c08':'#24101112';ctx.fillRect(208,280+i*16,96,7);
- }
- for(const v of [322,385,448]){
-  ctx.save();ctx.translate(256,v);ctx.rotate(Math.PI/4);
-  ctx.strokeRect(-18,-18,36,36);ctx.strokeRect(-13,-13,26,26);ctx.restore();
- }
- ctx.restore();
-}
+// A single background carries both lanterns, masonry, oak frame, floor and threshold.
 function drawUpper(now){
  const landing=upper===1;
  ctx.save();
  const bg=ctx.createRadialGradient(256,308,130,256,308,410);
  bg.addColorStop(0,'#2d2420');bg.addColorStop(1,'#080d12');ctx.fillStyle=bg;ctx.fillRect(0,0,512,768);
- const tile=(a,b,w,h,l,t,W=w,H=h)=>ctx.drawImage(roomImages[0],a*2,b*2,w*2,h*2,l,t,W,H);
- // Cutaway oak floor and masonry from the original hall, with the same pixel scale.
- ctx.save();ctx.shadowBlur=44;ctx.shadowColor='#000';ctx.fillRect(88,80,336,472);ctx.restore();
- tile(53,8,325,196,94,76);
- tile(225,40,130,156,208,112,94,157);
- tile(127,318,256,256,128,272);
- tile(0,8,55,204,77,76,51,196);
- tile(455,8,57,204,384,76,51,196);
- for(const a of [0,1]){
-  const l=a?384:77;
-  tile(a?476:0,349,36,255,l,272,51,256);
-  tile(12,720,166,28,a?288:77,528,147,25);
- }
- tile(303,713,126,55,212,524,88,49);
- ctx.save();ctx.shadowColor='#100804cc';ctx.shadowBlur=9;
+ ctx.save();ctx.shadowBlur=42;ctx.shadowColor='#000';
+ ctx.drawImage(upperRoom,104,96,304,452);ctx.restore();
+ ctx.save();ctx.shadowColor='#100804cc';ctx.shadowBlur=10;ctx.shadowOffsetY=3;
  if(landing){
-  landingRug();
-  ctx.drawImage(detailsArt,97,0,435,605,211,146,90,126);
-  glow(256,186,52,.16);
- }else ctx.drawImage(detailsArt,700,17,478,594,219,129,74,92);
- ctx.restore();
- for(const a of [164,317]){
-  prop(6,a,136,32);glow(a+19,167,76,.43+.025*Math.sin(now/147));
+  drawWeave(ctx,256,399,104,230);
+  contact(256,274,64,7);
+  ctx.drawImage(detailsArt,97,0,435,605,208,141,96,134);
+ }else{
+  // Wall cleats supporting the banner rod.
+  for(const x of [227,285]){
+   ctx.fillStyle='#281812';ctx.fillRect(x-2,149,5,13);
+   ctx.fillStyle='#bb9153';ctx.fillRect(x-1,151,2,2);
+  }
+  ctx.drawImage(detailsArt,700,17,478,594,217,154,78,97);
  }
+ ctx.restore();
+ for(const a of [179,333])glow(a,168,61,.12+.03*Math.sin(now/147));
  drawPath();
  const layers=[[y,drawHero]];
  if(!landing)addFurniture(layers);
@@ -184,7 +161,7 @@ function drawUpper(now){
  if(hints){
   ctx.save();ctx.fillStyle='#ffe2a5';ctx.textAlign='center';ctx.font='20px Georgia';
   ctx.fillText(landing?'↓  Первый зал':'↓  Площадка',256,610);
-  if(landing)ctx.fillText('◆',256,138);
+
   ctx.restore();
  }
 }

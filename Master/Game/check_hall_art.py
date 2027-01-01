@@ -27,7 +27,26 @@ with sync_playwright() as pw:
               else {preset.tables=[null,null];preset.bar=emptyBar();preset.furniture=[]}
               ({task,served,shift,inside,interior,build,kitchenOpen,starters,tables,bar,furniture,x,y}=preset);
               installLayout();setLevel(n>2?2:1);syncGifts();
-              ctx.setTransform(2,0,0,2,0,0);drawHall(3000);
+              ctx.setTransform(2,0,0,2,0,0);
+              // Compare opaque silhouettes on each scanline, ignoring the lantern's glow.
+              function edge(paint,first){
+                ctx.save();ctx.clearRect(0,0,512,768);paint();ctx.restore();
+                const data=ctx.getImageData(0,524,512,328).data;
+                return Array.from({length:328},(_,y)=>{
+                  for(let j=0;j<512;j++){
+                    const x=first?j:511-j;
+                    if(data[4*(512*y+x)+3]>=192)return x;
+                  }
+                  return first?512:-1;
+                });
+              }
+              const door=edge(drawKitchenDoor,false);
+              const barEdge=edge(()=>{drawBackBar(3000);drawCounter(3000)},true);
+              const gaps=door.flatMap((x,i)=>x>=0&&barEdge[i]<512?[(barEdge[i]-x-1)/2]:[]);
+              if(!gaps.length||Math.min(...gaps)<8)throw Error('Bar touches kitchen at tier '+n);
+              const rug=textile(382,260);
+              if(rug.width!==764||rug.height!==520)throw Error('Undersized hall rug');
+              drawHall(3000);
               const visible=interior.pieces.filter(q=>q.a!==null);
               return {tier:tier(),invalid:visible.filter(q=>designError(q)),
                 ids:visible.map(q=>q.id),image:map.toDataURL().split(',')[1]};

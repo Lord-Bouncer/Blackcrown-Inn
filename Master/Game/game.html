@@ -76,6 +76,7 @@ const bromHeight=72;
 <script src="serving.js"></script>
 <script src="legacy.js"></script>
 <script src="club.js"></script>
+<script src="rugs.js"></script>
 <script src="interior.js"></script>
 <script src="parties.js"></script>
 <script src="cheats.js"></script>
@@ -210,7 +211,7 @@ map.onclick=e=>{
  if(upper)return upperTap(a,b);
  if(inside&&entrance!==null)return;
  if(inside&&met()&&Math.abs(a-92)<29&&b>=178&&b<=279){path=[];dest=null;return companion()}
- if(inside&&served>=3&&Math.abs(a-122)<51&&Math.abs(b-99)<38)return notices();
+ if(inside&&served>=3&&Math.abs(a-122)<51&&Math.abs(b-64)<52)return notices();
  if(inside&&served&&a<=53&&b>=270&&b<=421)return kitchenDoor();
  if(inside&&tapOrder(a,b))return;
  if(inside)return goHall(hallTarget(a,b,hit),a,b);
@@ -260,5 +261,5 @@ function drawMarkers(now){
  if(hints)spots.forEach(([,a,b,,,w,h],i)=>{if(i===0&&task===5)return;let hot=task===5?i===4:tasks[task]===i;ctx.save();ctx.translate(a,b-h-6+(hot?3*Math.sin(now/310):0));ctx.rotate(.7854);ctx.fillStyle=hot?'#ffcd68':'#fff3cb';ctx.strokeStyle='#27180f';ctx.lineWidth=2;let d=hot?8:4;ctx.fillRect(-d,-d,2*d,2*d);ctx.strokeRect(-d,-d,2*d,2*d);ctx.restore()});
 }
 installLayout();setLevel(0);restore();goal();
-Promise.all([trinkets,interiorAtlas,workAtlas,kitchenArt,ingredientArt,wornHall,clubArt,elf,actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
+Promise.all([upperRoom,woodwork,trinkets,interiorAtlas,workAtlas,kitchenArt,ingredientArt,wornHall,clubArt,elf,actors,works,...locals,detailsArt,...yards,visitorWalk,visitorSeat,angles,seating,scenes,dishes,furnishings,fisher,courier,bartender,...roomImages].map(i=>i.decode())).then(()=>{ready=true;saveGame();$('#load').remove();let c=$('#avatar').getContext('2d');c.drawImage(actors,660,945,231,231,0,0,96,96);requestAnimationFrame(frame)}).catch(()=>$('#load').textContent='Ошибка загрузки. Обнови страницу.')
 </script></html>

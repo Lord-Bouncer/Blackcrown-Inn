@@ -1,7 +1,7 @@
 // Floor coordinates use the same 512 × 768 logical units as the courtyard.
 const roomImages = ['../Art/Hall/H01.png','../Art/Hall/A01.png','../Art/Hall/A02.png',
- '../Art/Hall/A03.png','../Art/Hall/A04.png','../Art/Hall/A05.png','../Art/Hall/A06.png',
- '../Art/Hall/A07.png','../Art/Hall/hero-seat.png','../Art/Hall/Fireplace.png'].map(loadImage);
+ '../Art/Hall/Millwork.png','../Art/Hall/A04.png','../Art/Hall/A05.png','../Art/Hall/A06.png',
+ '../Art/Hall/A07.png','../Art/Hall/hero-seat.png'].map(loadImage);
 let inside=false, sitting=false, seatTime=0;
 
 const stools=[0,7,9,12,14],desks=[5,8,10,13,15];
@@ -123,8 +123,8 @@ function prop(id,left,top,width){
 function drawHall(now){
  ctx.drawImage(roomBackground(),0,0,512,768);
  drawRepairs(now);floorTextiles();drawBackBar(now);drawBoard();
- if(served){drawKitchenDoor();potSign()}
- prop(kitchenOpen?9:3,253,118,120);
+ if(served)drawKitchenDoor();
+
  mantel(now);kitchenLife(now);
  glow(312,218,101,.27+.025*Math.sin(now/113));
  drawPath();
@@ -154,7 +154,7 @@ function drawHall(now){
  if(hints){
   ctx.fillStyle='#ffda91';ctx.strokeStyle='#332215';ctx.lineWidth=2;
   for(const [id,a,b] of marks()){
-   if(id===2&&atBar())continue;
+   if(id===2||id===3||id===6)continue;
    const hot=(!tables.some(cooked)&&tables.some(waiting)&&a===312&&!kitchenOpen)||(!tables.some(Boolean)&&a===426);
    ctx.fillStyle=hot?'#ffcc52':'#fff0c8';
    ctx.beginPath();ctx.moveTo(a,b-6);ctx.lineTo(a+5,b);ctx.lineTo(a,b+6);ctx.lineTo(a-5,b);ctx.closePath();ctx.fill();ctx.stroke();
