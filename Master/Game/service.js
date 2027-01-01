@@ -184,7 +184,7 @@ function updateService(){
  });
  const i=freeSeat();
  if(shift.mode==='closing')finishDay();
- if(!sample&&!plan&&!arranging&&!(dlg.open&&dlg.querySelector('.requests,.invitation'))&&shift.mode==='open'&&inside&&!upper&&i>=0&&(stock.length||(!dlg.open&&!rationed()&&portions()))&&!doorwayBusy(now)){
+ if(!sample&&!plan&&!arranging&&!(dlg.open&&dlg.querySelector('.requests,.invitation,.barPlan,.counterChoices'))&&shift.mode==='open'&&inside&&!upper&&i>=0&&(stock.length||(!dlg.open&&!rationed()&&portions()))&&!doorwayBusy(now)){
   const pool=served>=3||tables.length>3?names.length:3;
   let kind=(served+tables.filter(g=>g&&!paid(g)).length)%pool;
   while(tables.some(g=>g?.kind===kind))kind=(kind+1)%pool;
@@ -383,7 +383,10 @@ function openLedger(page='home'){
   if(build)rows.push(['Ремонт этажа','−'+build.paid+' сер.','expense']);
   if(furniture.length)rows.push(['Мебель','−'+furnishingCost(furniture)+' сер.','expense']);
   rows.push(['Обслужено за столами',served]);
-  if(bar.guests)rows.push(['У стойки',bar.guests+' чел.']);
+  if(bar.day){
+   rows.push(['У стойки',bar.guests+' чел.'],['Выручка Брома',bar.income+' сер.']);
+   if(queuedRounds())rows.push(['Предоплата в закупках',barDeposit(gameData())+' сер.']);
+  }
   return panelRows(rows,savedText);
  }
  if(page==='chest'){

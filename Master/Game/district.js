@@ -18,7 +18,7 @@ function validDistrict(d){
  const q=d.district;
  if(!q||!Number.isSafeInteger(q.tips)||q.tips<0||q.tips%gratuity||q.tips>gratuity*Math.max(0,d.served-3)||
     !Array.isArray(q.done)||new Set(q.done).size!==q.done.length||!q.done.every(k=>[3,4,5].includes(k))||
-    q.done.length>d.served+(d.bar?.guests||0)-(d.bar?.day===d.shift.day?d.bar.paid:0)-d.shift.base[0]||q.done.length*gratuity>q.tips||q.tips>gratuity*(3*(d.shift.day-1)+q.done.length))return false;
+    q.done.length>d.served+(d.bar?.guests||0)-dailyBarGuests(d)-d.shift.base[0]||q.done.length*gratuity>q.tips||q.tips>gratuity*(3*(d.shift.day-1)+q.done.length))return false;
  const seen=new Set();
  for(const g of d.tables){
   if(!g||g.invited===undefined||g.invited===false)continue;

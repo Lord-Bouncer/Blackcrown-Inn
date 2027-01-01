@@ -232,3 +232,11 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
  .inside footer{min-height:48px;padding-block:2px}
  .inside #goal{min-height:22px;font:11px/12px system-ui}
 }
+#dialog .barPlan .switches{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dialog .barPlan button{display:grid;place-items:center;min-height:44px;font:14px Georgia}
+.barPlan canvas{width:44px;height:44px;filter:none}
+.barPlan small{color:#d8b576}
+@media(max-height:650px){
+ #dialog .barPlan button{margin:2px 0 5px;padding:3px}
+ .barPlan canvas{width:30px;height:30px}
+}

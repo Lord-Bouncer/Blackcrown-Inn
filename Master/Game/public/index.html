@@ -275,6 +275,14 @@ dialog#dialog:has(#market:not([hidden])){padding-top:0}
  .inside footer{min-height:48px;padding-block:2px}
  .inside #goal{min-height:22px;font:11px/12px system-ui}
 }
+#dialog .barPlan .switches{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dialog .barPlan button{display:grid;place-items:center;min-height:44px;font:14px Georgia}
+.barPlan canvas{width:44px;height:44px;filter:none}
+.barPlan small{color:#d8b576}
+@media(max-height:650px){
+ #dialog .barPlan button{margin:2px 0 5px;padding:3px}
+ .barPlan canvas{width:30px;height:30px}
+}
 
 </style>
 <main><header><button id="bio" aria-label="Герой"><canvas width="96" height="96" id="avatar"></canvas></button><div><small id="brand">♛ Blackcrown Inn</small><h1 id="title"></h1><button hidden id="clock"></button></div><button id="guide" aria-label="Подсказки"><svg viewBox="0 0 24 24"><path d="M12 3 19 10 12 21 5 10Z M12 7v6m0 2v2"/></svg></button></header>
@@ -644,7 +652,7 @@ function updateService(){
  });
  const i=freeSeat();
  if(shift.mode==='closing')finishDay();
- if(!sample&&!plan&&!arranging&&!(dlg.open&&dlg.querySelector('.requests,.invitation'))&&shift.mode==='open'&&inside&&!upper&&i>=0&&(stock.length||(!dlg.open&&!rationed()&&portions()))&&!doorwayBusy(now)){
+ if(!sample&&!plan&&!arranging&&!(dlg.open&&dlg.querySelector('.requests,.invitation,.barPlan,.counterChoices'))&&shift.mode==='open'&&inside&&!upper&&i>=0&&(stock.length||(!dlg.open&&!rationed()&&portions()))&&!doorwayBusy(now)){
   const pool=served>=3||tables.length>3?names.length:3;
   let kind=(served+tables.filter(g=>g&&!paid(g)).length)%pool;
   while(tables.some(g=>g?.kind===kind))kind=(kind+1)%pool;
@@ -843,7 +851,10 @@ function openLedger(page='home'){
   if(build)rows.push(['Ремонт этажа','−'+build.paid+' сер.','expense']);
   if(furniture.length)rows.push(['Мебель','−'+furnishingCost(furniture)+' сер.','expense']);
   rows.push(['Обслужено за столами',served]);
-  if(bar.guests)rows.push(['У стойки',bar.guests+' чел.']);
+  if(bar.day){
+   rows.push(['У стойки',bar.guests+' чел.'],['Выручка Брома',bar.income+' сер.']);
+   if(queuedRounds())rows.push(['Предоплата в закупках',barDeposit(gameData())+' сер.']);
+  }
   return panelRows(rows,savedText);
  }
  if(page==='chest'){
@@ -1085,7 +1096,7 @@ function validShift(d){
 function totalsFor(d){
  const {income,expenses}=accounts(d);
  const used=d.sales.reduce((sum,n,i)=>sum+n*menu(i).cost,0);
- return [d.served+(d.bar?.guests||0),income,expenses,used+(d.bar?.cost||0)];
+ return [d.served+(d.bar?.guests||0),income,expenses,used+(d.bar?.cost||0)-barDeposit(d)];
 }
 function today(){
  return totalsFor(gameData()).map((n,i)=>n-shift.base[i]);
@@ -1113,6 +1124,7 @@ function finishDay(){
 }
 function stopEntry(){
  if(shift.mode!=='open')return;
+ updateBarPayments(Date.now());cancelBarQueue();
  shift.mode='closing';
  finishDay();goal();saveGame();
 }
@@ -1563,13 +1575,13 @@ function shop(owned=false){
  if(owned&&!entries.length)$('#speech').textContent='Купленные вещи появятся здесь.';
 }
 function evaluatePlan(){
- if(!upper&&(tables.some(g=>g?.party)||atBar())){plan.error="Дождись ухода компании";return}
+ if(!upper&&(tables.some(g=>g?.party)||barReserved())){plan.error="Дождись ухода компании";return}
  const items=[...starters,...furniture];
  items[plan.index<0?items.length:plan.index]=plan;
  plan.error=upper?chamberCheck(items,[x,y]):solve(items,sitting?null:[x,y]).error;
 }
 function previewPiece(id,index){
- if(!upper&&(tables.some(g=>g?.party)||atBar()))return popup("Мебель","В зале компания","Перестановка доступна после ухода компании.");
+ if(!upper&&(tables.some(g=>g?.party)||barReserved()))return popup("Мебель","В зале компания","Перестановка доступна после ухода компании.");
  if(isTable(id)){
   const n=tableNo({id});
   if(tables[n]||sitting&&chair===n)return shop(true);
@@ -2252,7 +2264,7 @@ function validDistrict(d){
  const q=d.district;
  if(!q||!Number.isSafeInteger(q.tips)||q.tips<0||q.tips%gratuity||q.tips>gratuity*Math.max(0,d.served-3)||
     !Array.isArray(q.done)||new Set(q.done).size!==q.done.length||!q.done.every(k=>[3,4,5].includes(k))||
-    q.done.length>d.served+(d.bar?.guests||0)-(d.bar?.day===d.shift.day?d.bar.paid:0)-d.shift.base[0]||q.done.length*gratuity>q.tips||q.tips>gratuity*(3*(d.shift.day-1)+q.done.length))return false;
+    q.done.length>d.served+(d.bar?.guests||0)-dailyBarGuests(d)-d.shift.base[0]||q.done.length*gratuity>q.tips||q.tips>gratuity*(3*(d.shift.day-1)+q.done.length))return false;
  const seen=new Set();
  for(const g of d.tables){
   if(!g||g.invited===undefined||g.invited===false)continue;
@@ -2978,7 +2990,7 @@ function drawBackBar(now){
 }
 function counterDrink(a){
  contact(a,counterSurface,14,3,.85);
- dishAt(4,a,counterSurface-9,21);
+ dishAt(3+cupKind(bar.item),a,counterSurface-9,21);
 }
 function drawCounter(now){
  const t=tier(),id=t===1?0:t<4?1:t<7?2:3;
@@ -3036,7 +3048,7 @@ function clearFloorConflicts(){
  }
 }
 function wallLayout(){
- if(tables.some(Boolean)||sitting||atBar())return popup('Планировка','Зал занят','Дождись ухода гостей и встань со стула.');
+ if(tables.some(Boolean)||sitting||barReserved())return popup('Планировка','Зал занят','Дождись ухода гостей и встань со стула.');
  const items=furniture.map(p=>p.u!==null&&smallTable(p.id)?{...rightRow[tableNo(p)-2]}:p);
  const check=solve([...originalTables(),...items]);
  if(check.error)return popup('Планировка','Не хватает места',check.error+'. Освободи участок вдоль стен.');
@@ -3336,21 +3348,101 @@ let bar=emptyBar();
 const barSeats=()=>tier()>=4?4:3;
 const barX=j=>barSeats()===4?84+j*44:102+j*49;
 const atBar=(now=Date.now())=>bar.day===shift.day&&bar.day>0&&now<bar.start+30500+(barSeats()-1)*600;
+function dailyBarGuests(d){
+ const b=d.bar;
+ return b?.day===d.shift.day?b.paid+((b.round||1)-1)*(d.interior?.preview>=4?4:3):0;
+}
+function barDeposit(d){
+ const b=d.bar;
+ return b?.remaining?b.remaining*(d.interior?.preview>=4?4:3)*menu(b.item).drink.cost:0;
+}
 function validParties(d){
  const b=d.bar??emptyBar(), seats=d.interior?.preview>=4?4:3;
  if(![b.day,b.start,b.item,b.paid,b.cost,b.income,b.guests].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
  if(b.day===0){
   if(b.start||b.item||b.paid||b.cost||b.income||b.guests)return false;
- }else if(b.guests<b.paid||b.guests>seats*b.day||(b.guests-b.paid)%seats||
-    b.income<b.guests*3||b.income>b.guests*4||b.cost<2*seats||
-    b.item>=36||b.item%9!==3||b.paid>seats||b.day>d.shift.day||b.start>Date.now()+60000||
-    b.income>4*seats*b.day||b.cost>3*seats*b.day||d.build?.left!==0||
-    b.paid<seats&&(b.day!==d.shift.day||d.shift.mode==='closed'))return false;
+  if((b.round??0)!==0||(b.remaining??0)!==0)return false;
+ }else{
+  // Existing saves without a queue had exactly one round of cider.
+  const round=b.round??1,left=b.remaining??0;
+  if(![1,2,3].includes(round)||![0,1,2].includes(left)||round+left>3||
+     b.item>=36||b.item%3||b.paid>seats||b.day>d.shift.day||b.start>Date.now()+60000||
+     d.build?.left!==0||((b.paid<seats||left)&&(b.day!==d.shift.day||d.shift.mode==='closed'))||
+     (left&&d.shift.mode!=='open'))return false;
+  const drink=menu(b.item).drink,prior=b.guests-b.paid-(round-1)*seats;
+  const sales=b.income-(b.guests-prior)*drink.price,spent=b.cost-(round+left)*seats*drink.cost;
+  if(prior<0||prior%seats||prior>3*seats*(b.day-1)||sales<prior||sales>4*prior||
+     spent<prior||spent>3*prior)return false;
+ }
  return d.tables.every((g,i)=>!g||g.party===undefined||
   (d.build?.left===0&&!g.invited&&g.party===(i>=2?2:4)&&
    (i>=2?d.furniture.find(p=>tableNo(p)===i&&smallTable(p.id)):d.starters[i]).r===0));
 }
+const queuedRounds=()=>bar.remaining||0;
+const barReserved=()=>atBar()||queuedRounds()>0;
+function barSpace(){
+ const zone=[69,240,329,369];
+ return ![...starters,...furniture].some(p=>!p.room&&p.u!==null&&overlap(box(p),zone));
+}
+function bookBar(item,count){
+ if(doorwayBusy(Date.now()))return popup('Бром','В проходе гости','Закупку отложили. Серебро осталось в кассе.','К компаниям',counterPanel);
+ const cost=barSeats()*count*menu(item).drink.cost;
+ if(bar.day===shift.day||!renovated()||shift.mode!=='open'||sitting||
+    !barSpace()||cash<cost||![1,2,3].includes(count))return;
+ cash-=cost;
+ if(inside&&!upper&&!inKitchen&&x<=236&&y<=369)[x,y]=counterAisle();
+ bar={...bar,day:shift.day,start:Date.now(),paid:0,item,cost:bar.cost+cost,round:1,remaining:count-1};
+ goal();saveGame();
+}
+function cancelBarQueue(){
+ if(!queuedRounds())return;
+ const refund=queuedRounds()*barSeats()*menu(bar.item).drink.cost;
+ cash+=refund;bar.cost-=refund;bar.remaining=0;
+ goal();saveGame();
+}
+function barPlan(){
+ let item=offer(3),count=1;
+ const seats=barSeats();
+ popup('Бром · '+cash+' сер.','За стойкой','', 'Закупить',()=>bookBar(item,count),1);
+ const body=ui('div','extra barPlan');
+ $('#stats').before(body);
+ function choice(label,values,selected,select,icons=false){
+  const row=ui('div','switches');
+  body.append(ui('small','',label),row);
+  values.forEach((v,i)=>{
+   const b=ui('button','',v);
+   if(icons)b.prepend(plate(i+3));
+   b.onclick=()=>{select(i);refresh()};row.append(b);
+  });
+  return ()=>[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',selected()===i));
+ }
+ const drinkButtons=choice('Напиток · '+suppliers[shift.vendor],drinks.map(d=>d.name),()=>cupKind(item),i=>item=offer(i*3),true);
+ const seatsButtons=choice('Сколько компаний принять', [1,2,3].map(n=>n+' × '+seats+' чел.'),()=>count-1,i=>count=i+1);
+ function refresh(){
+  drinkButtons();seatsButtons();
+  const drink=menu(item).drink,n=count*seats,cost=n*drink.cost,revenue=n*drink.price;
+  const delta=revenue-cost;
+  panelRows([['Кружек',n+' × '+drink.price+' сер.'],['Выручка',revenue+' сер.'],
+   ['Прибыль',signed(delta)+' сер.',delta<0?'expense':'profit']],
+   'Бром сам позовёт гостей по очереди. Если закроешься раньше, он вернёт остаток серебра.');
+  $('#ok').disabled=cash<cost;
+  $('#ok').textContent=cash<cost?'Не хватает '+(cost-cash)+' сер.':'Закупить за '+cost+' сер.';
+ }
+ refresh();
+}
 function updateBar(now){
+ if(queuedRounds()&&bar.paid===barSeats()&&!atBar(now)&&shift.mode==='open'&&
+    !dlg.open&&!sample&&!plan&&!arranging&&!document.hidden&&!doorwayBusy(now)&&barSpace()){
+  if(inside&&!upper&&!inKitchen&&x<237&&y<=369){
+   if(dest||sitting)return;
+   [x,y]=counterAisle();
+  }
+  bar.start=now;bar.paid=0;bar.round=(bar.round||1)+1;bar.remaining--;
+  goal();saveGame();
+ }
+ updateBarPayments(now);
+}
+function updateBarPayments(now){
  if(!bar.day||bar.paid===barSeats())return;
  while(bar.paid<barSeats()&&now>=bar.start+4000+bar.paid*1400){
   const n=menu(bar.item).drink.price;
@@ -3375,19 +3467,17 @@ function counterPanel(){
    cash-=cost;admit(i,i%3,id,Date.now());tables[i].party=size;goal();saveGame();
   },cash<cost]);
  });
- const barFree=bar.day!==shift.day&&openSpace([69,240,329,369])&&!starters.some(p=>overlap(box(p),[69,240,329,369]));
- if(barFree)choices.push(['Стойка · '+seats+' сидра\nЗакупка '+seats*drink.cost+' → счёт '+seats*drink.price+' сер.',()=>{
-  if(bar.day===shift.day||cash<seats*drink.cost||shift.mode!=='open')return;
-  cash-=seats*drink.cost;
-  if(x<=236&&y<=369)[x,y]=layout.approach(244,396).at(-1);
-  bar={...bar,day:shift.day,start:Date.now(),paid:0,item,cost:bar.cost+seats*drink.cost};
-  goal();saveGame();
- },cash<seats*drink.cost]);
- popup('Бром · '+cash+' сер.','Компании',blocked?'Дождись свободного входа и открытой смены.':
-  'На стол — один заказ. Закупка отдельно от ларя. За стойкой я сам налью и рассчитаю гостей раз за смену.'+
-  (bar.day===shift.day?' Подано кружек '+bar.paid+' из '+seats+'.':'')+
-  (!choices.length?' Нужен свободный стол в исходном повороте с местом вокруг.':''),
-  'В зал',null,1);
+ const todayBar=bar.day===shift.day;
+ if(!todayBar&&barSpace()){
+  choices.unshift(['Настроить стойку · 1–3 компании',barPlan,false],
+   ['Стойка · '+seats+' сидра\nЗакупка '+seats*drink.cost+' → счёт '+seats*drink.price+' сер.',()=>bookBar(item,1),cash<seats*drink.cost]);
+ }
+ const status=todayBar?menu(bar.item).drink.name+' · компания '+(bar.round||1)+' из '+((bar.round||1)+queuedRounds())+
+  ' · оплачено кружек '+bar.paid+' из '+seats:barSpace()?'Бром обслужит стойку сам. Закупка отдельно от ларя.':'Освободи место перед стойкой.';
+ popup('Бром · '+cash+' сер.','Компании',status+'\n'+(blocked?'Дождись свободного входа и открытой смены.':
+  'За столом у компании один общий заказ.'),'В зал',null,1);
+ $('#speech').after(ui('div','extra counterChoices'));
+ if(queuedRounds())$('#ok').before(extraAction('Отменить следующие · вернуть '+queuedRounds()*seats*menu(bar.item).drink.cost+' сер.',cancelBarQueue));
  illustration(4);
  if(!blocked)for(const [title,fn,off] of choices){const btn=extraAction(title,fn);btn.disabled=off;$('#ok').before(btn);}
 }
@@ -3423,10 +3513,11 @@ function barGuests(layers,now){
  for(let j=0;j<barSeats();j++){
   const a=barX(j),b=343,age=now-bar.start-j*600;
   if(age<0||age>=30500)continue;
-  const kind=[0,2,1,4][j];
+  const kind=[0,2,1,4,3,5][(j+2*((bar.round||1)-1))%6];
   const reverse=age>=27500, t=reverse?(30500-age)/3000:age/3000;
   if(t<1){
    const pos=walkPosition((reverse?1-t:t)*travel,reverse,0,layout.approach(a,363));
+   if(!sitting)passHero(pos,0);
    layers.push([pos.bottom,()=>drawWalkingGuest(pos,age,kind)]);
   }else{
    layers.push([b+21,()=>prop(7,a-19,b-15,38)]);

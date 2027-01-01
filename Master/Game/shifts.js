@@ -18,7 +18,7 @@ function validShift(d){
 function totalsFor(d){
  const {income,expenses}=accounts(d);
  const used=d.sales.reduce((sum,n,i)=>sum+n*menu(i).cost,0);
- return [d.served+(d.bar?.guests||0),income,expenses,used+(d.bar?.cost||0)];
+ return [d.served+(d.bar?.guests||0),income,expenses,used+(d.bar?.cost||0)-barDeposit(d)];
 }
 function today(){
  return totalsFor(gameData()).map((n,i)=>n-shift.base[i]);
@@ -46,6 +46,7 @@ function finishDay(){
 }
 function stopEntry(){
  if(shift.mode!=='open')return;
+ updateBarPayments(Date.now());cancelBarQueue();
  shift.mode='closing';
  finishDay();goal();saveGame();
 }

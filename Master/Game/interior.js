@@ -76,7 +76,7 @@ function drawBackBar(now){
 }
 function counterDrink(a){
  contact(a,counterSurface,14,3,.85);
- dishAt(4,a,counterSurface-9,21);
+ dishAt(3+cupKind(bar.item),a,counterSurface-9,21);
 }
 function drawCounter(now){
  const t=tier(),id=t===1?0:t<4?1:t<7?2:3;
@@ -134,7 +134,7 @@ function clearFloorConflicts(){
  }
 }
 function wallLayout(){
- if(tables.some(Boolean)||sitting||atBar())return popup('Планировка','Зал занят','Дождись ухода гостей и встань со стула.');
+ if(tables.some(Boolean)||sitting||barReserved())return popup('Планировка','Зал занят','Дождись ухода гостей и встань со стула.');
  const items=furniture.map(p=>p.u!==null&&smallTable(p.id)?{...rightRow[tableNo(p)-2]}:p);
  const check=solve([...originalTables(),...items]);
  if(check.error)return popup('Планировка','Не хватает места',check.error+'. Освободи участок вдоль стен.');
